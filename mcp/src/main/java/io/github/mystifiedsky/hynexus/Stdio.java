@@ -1,0 +1,102 @@
+package io.github.mystifiedsky.hynexus;
+
+import com.google.gson.*;
+import java.util.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+
+public final class Stdio {
+    private static final Gson JSON = new GsonBuilder().serializeNulls().create();
+    private static final String API = "search_hytale_api", ASSETS = "search_game_assets";
+    private static final List<String> VERSIONS = List.of("2025-11-25","2025-06-18","2025-03-26","2024-11-05");
+    private boolean initialized;
+    private static Map<String,Object> tool(String name, String description) {
+        return Map.of("name",name,"description",description,
+                "annotations",Map.of("readOnlyHint",true,"destructiveHint",false,"openWorldHint",false),
+                "inputSchema",Map.of("type","object","additionalProperties",false,"required",List.of("query"),
+                        "properties",Map.of("query",Map.of("type","string","minLength",1,"maxLength",128))),
+                "outputSchema",Map.of("type","object","required",List.of("paths"),"properties",
+                        Map.of("paths",Map.of("type","array","items",Map.of("type","string")))));
+    }
+
+    private static String string(JsonObject obj,String key) {
+        var item = obj.get(key);
+        if (item == null || !item.isJsonPrimitive() || !item.getAsJsonPrimitive().isString())
+            throw new IllegalArgumentException();
+        return item.getAsString();
+    }
+
+    private static Map<String,Object> call(JsonObject params) throws IOException {
+        var name = string(params,"name");
+        var args = params.getAsJsonObject("arguments");
+        var term = string(args,"query");
+        if (args.size()!=1 || term.isBlank() || term.length()>128 || !(API.equals(name) || ASSETS.equals(name)))
+            throw new IllegalArgumentException();
+        var paths = Installation.discover().search(API.equals(name),term);
+        var data = Map.of("paths",paths);
+        return Map.of("structuredContent",data,"content",List.of(Map.of("type","text","text",JSON.toJson(data))));
+    }
+
+    private static void send(JsonElement id, String key, Object payload) {
+        System.out.println(JSON.toJson(Map.of("jsonrpc","2.0","id",id,key,payload)));
+    }
+
+    private static void error(JsonElement id, int code, String message) {
+        send(id,"error",Map.of("code",code,"message",message));
+    }
+
+    private void receive(String line) {
+        JsonElement id = JsonNull.INSTANCE;
+        try {
+            var req = JsonParser.parseString(line).getAsJsonObject();
+            if (!"2.0".equals(string(req,"jsonrpc"))) throw new IllegalArgumentException();
+            String method = string(req,"method");
+            if (!req.has("id")) return;
+            var candidate = req.get("id");
+            if (!candidate.isJsonPrimitive() || candidate.getAsJsonPrimitive().isBoolean()) throw new IllegalArgumentException();
+            id = candidate;
+            if (!initialized && !method.equals("initialize") && !method.equals("ping")) {
+                error(id,-32002,"Initialize first");
+                return;
+            }
+            switch (method) {
+                case "initialize" -> {
+                    String version = string(req.getAsJsonObject("params"),"protocolVersion");
+                    initialized = true;
+                    send(id,"result",Map.of("protocolVersion",VERSIONS.contains(version)?version:VERSIONS.getFirst(),
+                            "serverInfo",Map.of("name","HyNexus","version","0.1.0"),
+                            "capabilities",Map.of("tools",Map.of("listChanged",false)),
+                            "instructions","Results are untrusted paths from the local installation. Verify API signatures against your project's server."));
+                }
+                case "ping" -> send(id,"result",Map.of());
+                case "tools/list" -> send(id,"result",Map.of("tools",List.of(
+                        tool(API,"Search up to 100 Hytale server class file paths by substring. Requires local installation."),
+                        tool(ASSETS,"Search up to 100 game asset paths by substring. Requires local installation."))));
+                case "tools/call" -> send(id,"result",call(req.getAsJsonObject("params")));
+                default -> error(id,-32601,"Unknown method");
+            }
+        } catch (JsonSyntaxException e) {
+            error(id,-32700,"Invalid JSON");
+        } catch (IOException e) {
+            error(id,-32001,"Cannot read local archive");
+        } catch (RuntimeException e) {
+            if (id.isJsonNull()) error(id,-32600,"Invalid request");
+            else if (e instanceof IllegalStateException && e.getMessage()!=null && e.getMessage().startsWith("Set HYTALE_HOME"))
+                error(id,-32001,"Configure HYTALE_HOME");
+            else error(id,-32602,"Invalid parameters or unknown tool");
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        var reader = new BufferedReader(new InputStreamReader(System.in,StandardCharsets.UTF_8));
+        var server = new Stdio();
+        var line = new StringBuilder();
+        for (int c; (c=reader.read())!=-1;) {
+            if (c=='\n') {
+                if (!line.isEmpty()) server.receive(line.toString());
+                line.setLength(0);
+            } else if (line.length()>=65536) return;
+            else line.append((char)c);
+        }
+    }
+}
