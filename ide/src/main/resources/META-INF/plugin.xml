@@ -6,7 +6,11 @@
   <idea-version since-build="263" until-build="263.*"/>
   <description>One plugin. Endless possibilities. Browse local Hytale game assets and server API classes, and scaffold Java plugins for Gradle. Unofficial community project.</description>
   <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.java</depends>
+  <depends>org.jetbrains.plugins.gradle</depends>
   <extensions defaultExtensionNs="com.intellij">
+    <configurationType implementation="io.github.mystifiedsky.hynexus.ServerType"/>
     <toolWindow id="HyNexus" icon="/icons/hynexus.svg" anchor="right" factoryClass="io.github.mystifiedsky.hynexus.Toolbox"/>
   </extensions>
 </idea-plugin>
+

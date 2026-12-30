@@ -18,6 +18,7 @@ project(':agent') {
 }
 project(':gradle-plugin') {
     apply plugin: 'java-gradle-plugin'
+    dependencies { testImplementation 'junit:junit:4.13.2' }
     dependencies { implementation project(':core') }
     gradlePlugin.plugins {
         hynexus {
@@ -37,6 +38,8 @@ project(':mcp') {
 if (findProject(':ide')) project(':ide') {
     dependencies {
         implementation project(':core')
+        compileOnly fileTree(dir: System.getenv('IDEA_HOME') + '/plugins/java/lib/modules', include: 'intellij.java.execution*.jar')
+        compileOnly files(System.getenv('IDEA_HOME') + '/plugins/gradle-plugin/lib/intellij.libraries.gradle.jar')
         compileOnly fileTree(dir: System.getenv('IDEA_HOME') + '/lib', include: '*.jar')
     }
     tasks.register('buildPlugin', Zip) {
@@ -48,3 +51,5 @@ if (findProject(':ide')) project(':ide') {
     }
     assemble.dependsOn buildPlugin
 }
+
+
