@@ -75,7 +75,9 @@ public final class Toolbox implements ToolWindowFactory {
                 return "Created " + dir + "\nSet HYNEXUS_SOURCE to your HyNexus checkout. Open the folder as a Gradle project and run deployHytale with Java 25.";
             });
         });
-        window.getContentManager().addContent(ContentFactory.getInstance().createContent(panel,"",false));
+        window.getContentManager().addContent(ContentFactory.getInstance().createContent(panel,"Explorer",false));
+        new ServerPanel(project,window);
+        new Designer(project,window);
         worker.run(() -> "Local Hytale installation\n" + Installation.discover().home() +
                 "\n\nSearch the installed archives. Results are limited to 100 entries.");
     }

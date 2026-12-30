@@ -11,6 +11,7 @@ subprojects {
 }
 project(':core') {
     apply plugin: 'application'
+    dependencies { testImplementation 'junit:junit:4.13.2' }
     application { mainClass = 'io.github.mystifiedsky.hynexus.Scaffold' }
 }
 project(':agent') {

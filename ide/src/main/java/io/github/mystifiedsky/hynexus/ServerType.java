@@ -11,7 +11,7 @@ import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ProjectRootManager;
 import com.intellij.openapi.util.*;
-import org.gradle.tooling.GradleConnector;
+import java.nio.file.Files;
 import org.jdom.Element;
 
 import javax.swing.*;
@@ -80,15 +80,23 @@ public final class ServerType extends ConfigurationTypeBase {
             if (project.getBasePath()==null) throw new ExecutionException("Open a Gradle project");
             Path base = Path.of(project.getBasePath());
             return new JavaCommandLineState(env) {
+                private final String key=Bridge.key();
+                private Workspace workspace;
                 @Override protected boolean isReadActionRequired() { return false; }
                 @Override protected JavaParameters createJavaParameters() throws ExecutionException {
                     var sdk = ReadAction.computeBlocking(() -> ProjectRootManager.getInstance(project).getProjectSdk());
                     if (sdk == null) throw new ExecutionException("Select a Java 25 project SDK");
                     try {
-                        var model = new Workspace(base,instance,Installation.discover());
+                        workspace = new Workspace(base,instance,Installation.discover());
+                        var model = workspace;
                         var args = model.arguments(port);
                         var params = new JavaParameters();
                         params.setJdk(sdk);
+                        var plugin=Path.of(com.intellij.util.PathUtil.getJarPathForClass(ServerType.class)).getParent().getParent();
+                        var agent=plugin.resolve("runtime/agent-0.1.0.jar");
+                        if (!Files.isRegularFile(agent)) throw new ExecutionException("Missing HyNexus runtime agent. Reinstall the plugin ZIP.");
+                        params.getVMParametersList().add("-javaagent:"+agent+"=ide");
+                        params.addEnv("HYNEXUS_SESSION",key);
                         params.setJarPath(model.game().server().toString());
                         params.setWorkingDirectory(model.directory().toString());
                         params.getProgramParametersList().addAll(args.subList(2,args.size()));
@@ -97,24 +105,35 @@ public final class ServerType extends ConfigurationTypeBase {
                 }
                 @Override protected OSProcessHandler startProcess() throws ExecutionException {
                     var error = new AtomicReference<Exception>();
+                    var reserved = new AtomicReference<Servers.Session>();
                     Runnable deploy = () -> {
                         try {
                             var params = getJavaParameters();
-                            var connector = GradleConnector.newConnector().forProjectDirectory(base.toFile());
-                            if (!base.resolve("gradle/wrapper/gradle-wrapper.properties").toFile().exists())
-                                connector.useGradleVersion("9.5.1");
-                            try (var connection = connector.connect()) {
-                                connection.newBuild().forTasks("deployHytale")
-                                        .setJavaHome(Path.of(params.getJdk().getHomePath()).toFile())
-                                        .withArguments("-Pinstance="+instance).run();
-                            }
+                            var session=project.getService(Servers.class).reserve(workspace,port,key);
+                            reserved.set(session);
+                            session.jdk=Path.of(params.getJdk().getHomePath());
+                            session.build("deployHytale");
                         } catch (Exception e) { error.set(e); }
                     };
                     if (ApplicationManager.getApplication().isDispatchThread())
                         ProgressManager.getInstance().runProcessWithProgressSynchronously(deploy,"Deploy Hytale Plugin",false,project);
                     else deploy.run();
-                    if (error.get()!=null) throw new ExecutionException("Gradle deployment failed. Run deployHytale for details.",error.get());
-                    return super.startProcess();
+                    var session=reserved.get();
+                    if (error.get()!=null) {
+                        if (session!=null) session.fail("Build failed");
+                        String message=error.get() instanceof java.io.IOException ? error.get().getMessage() :
+                                "Deployment failed. Run deployHytale for details.";
+                        throw new ExecutionException(message,error.get());
+                    }
+                    try {
+                        if (session==null || session.cancelled) throw new ExecutionException("Launch cancelled");
+                        var handler=super.startProcess();
+                        session.attach(handler);
+                        return handler;
+                    } catch (ExecutionException | RuntimeException ex) {
+                        if (session!=null) session.fail("Launch failed");
+                        throw ex;
+                    }
                 }
             };
         }
