@@ -31,10 +31,15 @@ final class Designer {
     private int first;
     private long stamp,generation;
     private boolean ui;
+    private final javax.swing.Timer debounce=new javax.swing.Timer(450,event -> load(first));
+    private com.intellij.openapi.Disposable subscription;
+    private Document watched;
+    private boolean closed;
     private Future<?> parsing;
 
     Designer(Project project, ToolWindow window) {
         this.project=project;
+        debounce.setRepeats(false);
         var panel=new JPanel(new BorderLayout(6,6));
         panel.setBorder(BorderFactory.createEmptyBorder(8,8,8,8));
         var load=new JButton("Load active file");
@@ -84,7 +89,11 @@ final class Designer {
         apply.setEnabled(false);
         previous.setEnabled(false);next.setEnabled(false);
         var content=ContentFactory.getInstance().createContent(panel,"Designer",false);
-        content.setDisposer(() -> { generation++; if (parsing!=null) parsing.cancel(true); editor=null;model=null; });
+        content.setDisposer(() -> {
+            closed=true;
+            debounce.stop();
+            if (subscription!=null) com.intellij.openapi.util.Disposer.dispose(subscription);
+            generation++; if (parsing!=null) parsing.cancel(true); editor=null;model=null; });
         window.getContentManager().addContent(content);
     }
     private boolean current() {
@@ -92,13 +101,30 @@ final class Designer {
     }
     private void load(int page) {
         app.invokeLater(() -> {
-            if (project.isDisposed()) return;
+            if (closed || project.isDisposed()) return;
             Editor selected=FileEditorManager.getInstance(project).getSelectedTextEditor();
             if (selected==null) { status.setText("Open a .ui, prefab or NPC file first.");return; }
             Document doc=selected.getDocument();
             var file=FileDocumentManager.getInstance().getFile(doc);
             if (file==null || !Set.of("ui","json","blockymodel","blockyanim").contains(Objects.toString(file.getExtension(),""))) {
                 status.setText("Choose .ui, JSON, .blockymodel or .blockyanim");return;
+            }
+            debounce.stop();
+            if (watched!=doc) {
+                if (subscription!=null) com.intellij.openapi.util.Disposer.dispose(subscription);
+                watched=doc;
+                subscription=com.intellij.openapi.util.Disposer.newDisposable();
+                doc.addDocumentListener(new com.intellij.openapi.editor.event.DocumentListener() {
+                    @Override public void documentChanged(com.intellij.openapi.editor.event.DocumentEvent event) {
+                        app.invokeLater(() -> {
+                            if (closed || project.isDisposed() || watched!=doc || current()) return;
+                            apply.setEnabled(false);
+                            status.setText("Refreshing changed document...");
+                            if (FileEditorManager.getInstance(project).getSelectedTextEditor()==selected)
+                                debounce.restart();
+                        });
+                    }
+                },subscription);
             }
             var snapshot=doc.getImmutableCharSequence();
             var revision=doc.getModificationStamp();
@@ -116,6 +142,7 @@ final class Designer {
                     var parsed=AssetDocument.page(text,isUi,start);
                     app.invokeLater(() -> {
                         if (id!=generation || project.isDisposed()) return;
+                        if (start>0 && start>=parsed.count()) {load(0);return;}
                         first=start;editor=selected;stamp=revision;ui=isUi;
                         if (!current()) {status.setText("File changed. Load it again.");return;}
                         model=parsed;

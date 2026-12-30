@@ -8,7 +8,10 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 
 public final class Probe {
+    private static InstanceLock lease;
     public static void premain(String port, Instrumentation vm) throws IOException {
+        lease=new InstanceLock(java.nio.file.Path.of("."));
+        if ("lock".equals(port)) return;
         String token = System.getenv("HYNEXUS_SESSION");
         if (token == null || token.length() < 32) throw new IllegalStateException("Missing development session key");
         if ("ide".equals(port)) {

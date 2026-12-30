@@ -20,7 +20,11 @@ public class DeploymentTest {
         Files.writeString(dir.resolve("settings.gradle"),"rootProject.name='fixture'");
         Files.writeString(dir.resolve("build.gradle"),"plugins { id 'io.github.mystifiedsky.hynexus' }");
         Files.createDirectories(dir.resolve("src/main/resources"));
-        Files.writeString(dir.resolve("src/main/resources/manifest.json"),"{}");
+        Files.writeString(dir.resolve("src/main/resources/manifest.json"),"""
+                {"Group":"example","Name":"Demo","Version":"1.0.0","Main":"Demo"}
+                """);
+        Files.createDirectories(dir.resolve("src/main/java"));
+        Files.writeString(dir.resolve("src/main/java/Demo.java"),"public class Demo {}");
         var env = new HashMap<>(System.getenv());
         env.put("HYTALE_HOME",home.toString());
         var runner = GradleRunner.create().withPluginClasspath().withEnvironment(env)
@@ -35,6 +39,18 @@ public class DeploymentTest {
         runner.withArguments("deployHytale","-Pinstance=demo","--offline");
         var target = dir.resolve(".hynexus/servers/demo/mods/development.jar");
         byte[] deployed = Files.readAllBytes(target);
+        try (var lease=new InstanceLock(target.getParent().getParent())) {
+            assertTrue(runner.buildAndFail().getOutput().contains("Instance is busy"));
+        }
+        var duplicate=Files.copy(target,target.resolveSibling("other.jar"));
+        assertTrue(runner.buildAndFail().getOutput().contains("Duplicate plugin"));
+        Files.delete(duplicate);
+        var manifest=dir.resolve("src/main/resources/manifest.json");
+        String original=Files.readString(manifest);
+        Files.writeString(manifest,"{}");
+        assertTrue(runner.buildAndFail().getOutput().contains("Missing manifest field"));
+        Files.writeString(manifest,original);
+        assertArrayEquals(deployed,Files.readAllBytes(target));
         Files.createDirectories(dir.resolve("src/main/java"));
         Files.writeString(dir.resolve("src/main/java/Broken.java"),"invalid source");
         var result = runner.buildAndFail();

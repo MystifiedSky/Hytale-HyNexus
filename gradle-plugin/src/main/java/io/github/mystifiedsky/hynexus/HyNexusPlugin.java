@@ -72,6 +72,20 @@ public final class HyNexusPlugin implements Plugin<Project> {
             task.dependsOn(deploy);
             task.workingDir(model.directory().toFile());
             task.executable(new File(System.getProperty("java.home"), "bin/java"));
+            var runtime=model.directory().resolve("runtime-agent.jar");
+            task.doFirst(t -> {
+                try (var stream=HyNexusPlugin.class.getResourceAsStream("/hynexus-agent.jar");
+                     var ignored=new InstanceLock(model.prepare().getParent())) {
+                    if (stream==null) throw new IOException("Missing runtime agent");
+                    var tmp=Files.createTempFile(model.directory(),"runtime-",".tmp");
+                    try {
+                        Files.copy(stream,tmp,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        Files.move(tmp,runtime,java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                                java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                    } finally {Files.deleteIfExists(tmp);}
+                } catch (IOException ex) {throw new UncheckedIOException(ex);}
+            });
+            task.args("-javaagent:"+runtime+"=lock");
             task.args(model.arguments(Integer.parseInt(project.getProviders().gradleProperty("port").getOrElse("5520"))));
             task.setStandardInput(System.in);
         });

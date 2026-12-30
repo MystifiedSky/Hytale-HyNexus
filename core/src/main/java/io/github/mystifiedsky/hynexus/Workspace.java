@@ -3,7 +3,7 @@ package io.github.mystifiedsky.hynexus;
 import java.nio.file.*;
 import java.io.*;
 import java.util.*;
-import java.util.jar.JarFile;
+
 
 public record Workspace(Path root, String instance, Installation game) {
     public Workspace {
@@ -26,16 +26,25 @@ public record Workspace(Path root, String instance, Installation game) {
     }
 
     public Path deploy(Path jar) throws IOException {
-        try (JarFile archive = new JarFile(jar.toFile())) {
-            if (archive.getEntry("manifest.json") == null) throw new IOException("Missing manifest.json");
-        }
         Path mods = prepare();
-        Path tmp = Files.createTempFile(mods,"stage-",".tmp");
-        try {
-            Files.copy(jar,tmp,StandardCopyOption.REPLACE_EXISTING);
-            return Files.move(tmp,mods.resolve("development.jar"),StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE);
-        } finally { Files.deleteIfExists(tmp); }
+        try (var ignored=new InstanceLock(mods.getParent())) {
+            Path tmp = Files.createTempFile(mods,"stage-",".tmp");
+            try {
+                Files.copy(jar,tmp,StandardCopyOption.REPLACE_EXISTING);
+                var manifest=PluginManifest.fromJar(tmp,true);
+                Path target=mods.resolve("development.jar");
+                try (var siblings=Files.list(mods)) {
+                    for (Path existing:siblings.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)
+                            .endsWith(".jar") && !p.equals(target)).toList()) {
+                        if (!Files.isRegularFile(existing,LinkOption.NOFOLLOW_LINKS)) throw new IOException("Unsupported mod path");
+                        var other=PluginManifest.fromJar(existing,false);
+                        if (other!=null && manifest.id().equalsIgnoreCase(other.id()))
+                            throw new IOException("Duplicate plugin "+manifest.id()+" in "+existing.getFileName());
+                    }
+                }
+                return Files.move(tmp,target,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            } finally { Files.deleteIfExists(tmp); }
+        }
     }
 
     public List<String> arguments(int port) {

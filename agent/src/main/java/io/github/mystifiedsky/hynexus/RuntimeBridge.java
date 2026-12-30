@@ -144,6 +144,6 @@ final class RuntimeBridge {
         if (!changes.isEmpty()) return "Restart required (classes unavailable in development plugin)";
         vm.redefineClasses(defs.toArray(ClassDefinition[]::new));
         active=next;
-        return "Reloaded "+defs.size()+" classes";
+        return "Reloaded "+defs.size()+(defs.size()==1?" class":" classes");
     }
 }

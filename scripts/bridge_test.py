@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory(dir=root/'.sandbox') as temp:
         source.write_text(code.replace('LIVE_FIRST','LIVE_SECOND'))
         result=reload_plugin()
         print(result,flush=True)
-        assert result=='Reloaded 1 classes'
+        assert result=='Reloaded 1 class'
         wait_for('reloaded')
         source.write_text(code.replace('private void ping()', 'private int extra; private void ping()'))
         assert reload_plugin().startswith('Restart required')
