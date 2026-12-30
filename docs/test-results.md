@@ -16,7 +16,7 @@ Local preview 0.1.0. Windows x64, Temurin 25.0.3, Gradle 9.5.1, IntelliJ IDEA 20
 | Debug after IDE restart | Passed | Selected Hytale persisted. Suspended in Aurora.java line 9 in setup(), inspected this, resumed, booted at 22:45:45 UTC and stopped with exit 0 |
 | Plugin Verifier | Compatible | build/verification/IU-263.8311.190/report.html and verification-verdict.txt |
 | MCP | Passed | Synthetic and real JSON-RPC tests. Python MCP SDK 2.4.1 negotiated 2025-11-25 and called all three tools. Claude Code reported Connected. Codex registration read back only |
-| Official update availability | Blocked | update check required login. Local layout also disables built-in updater |
+| Official update availability | Passed | Disposable loopback server authenticated by device login at 23:20:38 UTC. Manual update check at 23:20:40 UTC returned 0.8.3 as current. No update applied. |
 
 The first test XML used the wrong factory name. The corrected HyNexusServer factory was used for Run and Debug and is now generated. During selection the IDE also attempted a separate Build Mod configuration exposed by the reference checkout. Its shadowJar task was absent and it failed. This is not a HyNexus task. The sandbox showed a warning about the local ZIP having no update source. The test profile's sign-in prompt was canceled. The physical desktop was not used.
 
