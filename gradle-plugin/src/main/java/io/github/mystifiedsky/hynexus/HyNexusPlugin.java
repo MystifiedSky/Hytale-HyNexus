@@ -19,7 +19,7 @@ public final class HyNexusPlugin implements Plugin<Project> {
             task.getInputs().file(jar);
             task.doLast(t -> {
                 try { t.getLogger().lifecycle("Deployed {}",model.deploy(jar.get().getAsFile().toPath())); }
-                catch (IOException e) { throw new UncheckedIOException(e); }
+                catch (IOException e) { throw new java.io.UncheckedIOException(e); }
             });
         });
         project.getTasks().register("runHytale", Exec.class, task -> {
@@ -32,3 +32,4 @@ public final class HyNexusPlugin implements Plugin<Project> {
         });
     }
 }
+
