@@ -1,0 +1,3 @@
+rootProject.name = 'hynexus'
+include 'core', 'gradle-plugin', 'mcp', 'agent'
+if (System.getenv('IDEA_HOME')) include 'ide'

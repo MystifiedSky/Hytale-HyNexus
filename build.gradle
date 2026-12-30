@@ -1,0 +1,50 @@
+subprojects {
+    apply plugin: 'java-library'
+    group = 'io.github.mystifiedsky.hynexus'
+    version = '0.1.0'
+    repositories { mavenCentral() }
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 21
+        options.encoding = 'UTF-8'
+        options.compilerArgs.add('-proc:none')
+    }
+}
+project(':core') {
+    apply plugin: 'application'
+    application { mainClass = 'io.github.mystifiedsky.hynexus.Scaffold' }
+}
+project(':agent') {
+    jar { manifest { attributes 'Premain-Class': 'io.github.mystifiedsky.hynexus.Probe' } }
+}
+project(':gradle-plugin') {
+    apply plugin: 'java-gradle-plugin'
+    dependencies { implementation project(':core') }
+    gradlePlugin.plugins {
+        hynexus {
+            id = 'io.github.mystifiedsky.hynexus'
+            implementationClass = 'io.github.mystifiedsky.hynexus.HyNexusPlugin'
+        }
+    }
+}
+project(':mcp') {
+    apply plugin: 'application'
+    application { mainClass = 'io.github.mystifiedsky.hynexus.Stdio' }
+    dependencies {
+        implementation project(':core')
+        implementation 'com.google.code.gson:gson:2.13.2'
+    }
+}
+if (findProject(':ide')) project(':ide') {
+    dependencies {
+        implementation project(':core')
+        compileOnly fileTree(dir: System.getenv('IDEA_HOME') + '/lib', include: '*.jar')
+    }
+    tasks.register('buildPlugin', Zip) {
+        archiveFileName = 'HyNexus.zip'
+        into('HyNexus/lib') {
+            from jar
+            from configurations.runtimeClasspath
+        }
+    }
+    assemble.dependsOn buildPlugin
+}
