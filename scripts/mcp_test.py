@@ -20,6 +20,11 @@ def exercise(home):
         assert rpc('initialize',{'protocolVersion':'2025-06-18'})['protocolVersion']=='2025-06-18'
         proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         names={item['name'] for item in rpc('tools/list')['tools']}
+        uri=rpc('resources/list')['resources'][0]['uri']
+        assert json.loads(rpc('resources/read',{'uri':uri})['contents'][0]['text'])['assets']>=120
+        prompt=rpc('prompts/list')['prompts'][0]['name']
+        assert rpc('prompts/get',{'name':prompt})['messages']
+        rpc('resources/read',{'uri':'file:///bad'},-32602)
         cases=queries(home is not None)
         assert names==set(cases)
         for name in sorted(names-{'get_hytale_version','search_game_assets','search_hytale_api'}):
