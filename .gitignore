@@ -8,3 +8,4 @@ local.properties
 .sandbox/
 *.log
 *.hprof
+__pycache__/

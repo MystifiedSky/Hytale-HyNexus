@@ -2,8 +2,6 @@ package io.github.mystifiedsky.hynexus;
 
 import java.nio.file.*;
 import java.util.*;
-import java.io.*;
-import java.util.zip.*;
 
 public record Installation(Path home) {
     public Path server() { return home.resolve("Server/HytaleServer.jar"); }
@@ -24,15 +22,5 @@ public record Installation(Path home) {
                 .filter(i -> Files.isRegularFile(i.server()) && Files.isRegularFile(i.assets()))
                 .findFirst().orElseThrow(() -> new IllegalStateException(
                         "Set HYTALE_HOME to the directory containing Server/HytaleServer.jar and Assets.zip"));
-    }
-
-    public List<String> search(boolean api, String query) throws IOException {
-        String needle = query.toLowerCase(Locale.ROOT);
-        try (ZipFile archive = new ZipFile((api ? server() : assets()).toFile())) {
-            return archive.stream().filter(e -> !e.isDirectory()).map(ZipEntry::getName)
-                    .filter(n -> !api || (n.startsWith("com/hypixel/hytale/") && n.endsWith(".class")))
-                    .filter(n -> n.toLowerCase(Locale.ROOT).contains(needle))
-                    .limit(100).toList();
-        }
     }
 }

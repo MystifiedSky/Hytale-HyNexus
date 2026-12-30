@@ -1,6 +1,7 @@
 """Run after :mcp:installDist. Supply --real for local read-only acceptance."""
 import json, os, subprocess, tempfile, zipfile, sys
 from pathlib import Path
+from queries import queries
 
 def exercise(home):
     env=dict(os.environ)
@@ -19,6 +20,19 @@ def exercise(home):
         assert rpc('initialize',{'protocolVersion':'2025-06-18'})['protocolVersion']=='2025-06-18'
         proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         names={item['name'] for item in rpc('tools/list')['tools']}
+        cases=queries(home is not None)
+        assert names==set(cases)
+        for name in sorted(names-{'get_hytale_version','search_game_assets','search_hytale_api'}):
+            query=cases[name]
+            args={} if query is None else {'query':query}
+            content=rpc('tools/call',dict(name=name,arguments=args))['structuredContent']
+            assert content,name
+            if name=='get_index_status': assert content['assets']>=120
+            if name=='get_ui_diagnostics': assert content['diagnostics']==[]
+            if name=='get_class_details': assert content['signatures']
+            if name in ('get_game_item','get_npc_definition','inspect_prefab'): assert content['entries']>1
+            rpc('tools/call',dict(name=name,arguments={'path':'../'}),-32602)
+            names.remove(name)
         assert 'get_hytale_version' in names
         names.remove('get_hytale_version')
         version=rpc('tools/call',dict(name='get_hytale_version'))['structuredContent']
@@ -43,10 +57,17 @@ def exercise(home):
 with tempfile.TemporaryDirectory() as d:
     base=Path(d)
     (base/'Server').mkdir()
+    src=base/'Main.java'
+    src.write_text('package com.hypixel.hytale; public class Main { public void test() {} }')
+    subprocess.run(['javac','-d',base,src],check=True)
     with zipfile.ZipFile(base/'Server/HytaleServer.jar','w') as z:
+        z.write(base/'com/hypixel/hytale/Main.class','com/hypixel/hytale/Main.class')
         z.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\nImplementation-Version: 0.8.0\nImplementation-Patchline: fixture\n\n')
         z.writestr('com/hypixel/hytale/JavaPlugin.class','')
     with zipfile.ZipFile(base/'Assets.zip','w') as z:
+        for path in set(queries(True).values()):
+            if path and path.endswith('.ui'): z.writestr(path,'@Page = Group { Label { Text: "Hi"; } }')
+            if path and path.endswith('.json'): z.writestr(path,'{"name":"fixture"}')
         for i in range(120): z.writestr(str(i)+'.PNG','')
     exercise(base)
 if '--real' in sys.argv: exercise(None)

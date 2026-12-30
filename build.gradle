@@ -32,17 +32,26 @@ project(':gradle-plugin') {
         }
     }
 }
+project(':knowledge') {
+    dependencies {
+        api project(':core')
+        implementation 'org.ow2.asm:asm:9.9.1'
+        testImplementation 'junit:junit:4.13.2'
+    }
+}
 project(':mcp') {
     apply plugin: 'application'
     application { mainClass = 'io.github.mystifiedsky.hynexus.Stdio' }
     dependencies {
-        implementation project(':core')
+        implementation project(':knowledge')
         implementation 'com.google.code.gson:gson:2.13.2'
     }
 }
 if (findProject(':ide')) project(':ide') {
+    tasks.withType(JavaCompile).configureEach { options.compilerArgs.add('-parameters') }
     dependencies {
-        implementation project(':core')
+        implementation project(':knowledge')
+        compileOnly files(System.getenv('IDEA_HOME') + '/plugins/mcpserver-plugin/lib/intellij.mcpserver.jar')
         compileOnly fileTree(dir: System.getenv('IDEA_HOME') + '/plugins/java/lib/modules', include: 'intellij.java.execution*.jar')
         compileOnly files(System.getenv('IDEA_HOME') + '/plugins/gradle-plugin/lib/intellij.libraries.gradle.jar')
         compileOnly fileTree(dir: System.getenv('IDEA_HOME') + '/lib', include: '*.jar')

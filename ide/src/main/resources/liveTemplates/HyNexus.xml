@@ -1,0 +1,52 @@
+<templateSet group="HyNexus">
+  <template name="hyplugin" description="Plugin entry class" value="public final class HelloPlugin extends com.hypixel.hytale.server.core.plugin.JavaPlugin {&#10;    public HelloPlugin(com.hypixel.hytale.server.core.plugin.JavaPluginInit init) { super(init); }&#10;    @Override protected void setup() {&#10;        getLogger().atInfo().log(&quot;Plugin initialized&quot;);$END$&#10;    }&#10;}" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_DECLARATION" value="true" />
+    </context>
+  </template>
+  <template name="hycmd" description="Nested command class" value="public static final class HelloCommand extends com.hypixel.hytale.server.core.command.system.basecommands.CommandBase {&#10;    public HelloCommand() { super(&quot;hello&quot;, &quot;Send a greeting&quot;); }&#10;    @Override protected void executeSync(com.hypixel.hytale.server.core.command.system.CommandContext context) {&#10;        context.sendMessage(com.hypixel.hytale.server.core.Message.raw(&quot;Hello from Hytale&quot;));$END$&#10;    }&#10;}" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_DECLARATION" value="true" />
+    </context>
+  </template>
+  <template name="hyecs" description="Entity ticking system" value="public static final class GameSystem extends com.hypixel.hytale.component.system.tick.EntityTickingSystem&lt;com.hypixel.hytale.server.core.universe.world.storage.EntityStore&gt; {&#10;    @Override public com.hypixel.hytale.component.query.Query&lt;com.hypixel.hytale.server.core.universe.world.storage.EntityStore&gt; getQuery() { return com.hypixel.hytale.component.query.Query.any(); }&#10;    @Override public void tick(float delta, int index, com.hypixel.hytale.component.ArchetypeChunk&lt;com.hypixel.hytale.server.core.universe.world.storage.EntityStore&gt; chunk,&#10;            com.hypixel.hytale.component.Store&lt;com.hypixel.hytale.server.core.universe.world.storage.EntityStore&gt; store, com.hypixel.hytale.component.CommandBuffer&lt;com.hypixel.hytale.server.core.universe.world.storage.EntityStore&gt; buffer) {&#10;        $END$&#10;    }&#10;}" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_DECLARATION" value="true" />
+    </context>
+  </template>
+  <template name="hylistener" description="Player ready handler" value="private void onPlayerReady(com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent event) {&#10;    getLogger().atInfo().log(&quot;Player ready&quot;);$END$&#10;}" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_DECLARATION" value="true" />
+    </context>
+  </template>
+  <template name="hyevent" description="Register a player ready callback" value="getEventRegistry().registerGlobal(com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent.class, (com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent event) -&gt; {&#10;    $END$&#10;});" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+  <template name="hymsg" description="Send a message in executeSync" value="context.sendMessage(com.hypixel.hytale.server.core.Message.raw(&quot;Hello from Hytale&quot;));$END$" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+  <template name="hylogger" description="Log from a plugin" value="getLogger().atInfo().log(&quot;Plugin ready&quot;);$END$" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+  <template name="hypermission" description="Set a command permission" value="requirePermission(&quot;example.hello&quot;);$END$" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+  <template name="hyquery" description="Match every entity" value="com.hypixel.hytale.component.query.Query.&lt;com.hypixel.hytale.server.core.universe.world.storage.EntityStore&gt;any()$END$" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+  <template name="hysubcmd" description="Attach a child command" value="addSubCommand(new HelloCommand());$END$" toReformat="true" toShortenFQNames="true">
+    <context>
+      <option name="JAVA_CODE" value="true" />
+    </context>
+  </template>
+</templateSet>

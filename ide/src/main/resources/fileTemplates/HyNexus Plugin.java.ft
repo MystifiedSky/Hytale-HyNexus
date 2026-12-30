@@ -1,0 +1,9 @@
+#if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")
+package ${PACKAGE_NAME};
+#end
+public final class ${NAME} extends com.hypixel.hytale.server.core.plugin.JavaPlugin {
+    public ${NAME}(com.hypixel.hytale.server.core.plugin.JavaPluginInit init) { super(init); }
+    @Override protected void setup() {
+        getLogger().atInfo().log("Plugin initialized");
+    }
+}

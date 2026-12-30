@@ -1,0 +1,5 @@
+<idea-plugin>
+  <extensions defaultExtensionNs="com.intellij.mcpServer">
+    <mcpToolset implementation="io.github.mystifiedsky.hynexus.NativeTools"/>
+  </extensions>
+</idea-plugin>

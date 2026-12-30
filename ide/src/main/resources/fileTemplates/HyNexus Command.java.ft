@@ -1,0 +1,9 @@
+#if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")
+package ${PACKAGE_NAME};
+#end
+public final class ${NAME} extends com.hypixel.hytale.server.core.command.system.basecommands.CommandBase {
+    public ${NAME}() { super("hello", "Send a greeting"); }
+    @Override protected void executeSync(com.hypixel.hytale.server.core.command.system.CommandContext context) {
+        context.sendMessage(com.hypixel.hytale.server.core.Message.raw("Hello from Hytale"));
+    }
+}

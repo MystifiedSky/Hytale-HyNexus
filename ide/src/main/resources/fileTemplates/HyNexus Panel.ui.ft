@@ -1,0 +1,5 @@
+Group {
+  LayoutMode: Top;
+  Anchor: (Width: 300, Height: 120);
+  Label { Text: "Welcome"; }
+}

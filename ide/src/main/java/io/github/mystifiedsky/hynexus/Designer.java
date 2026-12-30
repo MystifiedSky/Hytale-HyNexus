@@ -71,7 +71,9 @@ final class Designer {
             value.setText(editable?model.value(part):"");
             preview.repaint();
             if (part!=null && current()) {
-                WriteIntentReadAction.run(() -> {
+                var target=editor;
+                app.invokeLater(() -> {
+                    if (project.isDisposed() || editor!=target || !current() || list.getSelectedValue()!=part) return;
                     editor.getCaretModel().moveToOffset(part.start());
                     editor.getScrollingModel().scrollToCaret(ScrollType.CENTER);
                 });
@@ -89,7 +91,8 @@ final class Designer {
         return editor!=null && !editor.isDisposed() && editor.getDocument().getModificationStamp()==stamp;
     }
     private void load(int page) {
-        WriteIntentReadAction.run(() -> {
+        app.invokeLater(() -> {
+            if (project.isDisposed()) return;
             Editor selected=FileEditorManager.getInstance(project).getSelectedTextEditor();
             if (selected==null) { status.setText("Open a .ui, prefab or NPC file first.");return; }
             Document doc=selected.getDocument();

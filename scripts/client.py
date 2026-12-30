@@ -1,5 +1,6 @@
 """Run from the repository using uv run --with mcp==2.4.1 scripts/client.py."""
 import asyncio
+from queries import queries
 from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -12,12 +13,15 @@ async def main():
             info=await session.initialize()
             print(info.server_info.name,info.protocol_version)
             names={tool.name for tool in (await session.list_tools()).tools}
-            assert names=={"get_hytale_version","search_game_assets","search_hytale_api"}
+            assert names==set(queries())
             for name in sorted(names):
-                query={"search_game_assets":".png","search_hytale_api":"JavaPlugin.class"}.get(name)
+                query=queries()[name]
                 result=await session.call_tool(name,{"query":query} if query else {})
                 assert not result.is_error and result.structured_content
-                if query: assert result.structured_content["paths"]
+                if name.startswith('search_'): assert result.structured_content["paths"]
+                if name=='get_class_details': assert any("getFile" in s for s in result.structured_content['signatures'])
+                if name=='get_ui_diagnostics': assert not result.structured_content["diagnostics"]
+                if name=='get_ui_element_tree': assert result.structured_content["nodes"]
                 print(name,"passed")
 
 asyncio.run(main())

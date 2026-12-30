@@ -54,9 +54,11 @@ final class ServerPanel {
         reload.addActionListener(e -> {
             var s=selected();
             if(s!=null) {
-                com.intellij.openapi.application.WriteIntentReadAction.run(() ->
-                        com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveAllDocuments());
-                s.reload();
+                com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(() -> {
+                    if (project.isDisposed() || !s.live()) return;
+                    com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveAllDocuments();
+                    s.reload();
+                });
             }
         });
         query.addActionListener(e -> send.doClick());

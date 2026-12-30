@@ -8,7 +8,14 @@
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.java</depends>
   <depends>org.jetbrains.plugins.gradle</depends>
+  <depends optional="true" config-file="hynexus-mcp.xml">com.intellij.mcpServer</depends>
   <extensions defaultExtensionNs="com.intellij">
+    <defaultLiveTemplates file="/liveTemplates/HyNexus.xml"/>
+    <fileType name="HyNexus UI" language="HyNexusUI" implementationClass="io.github.mystifiedsky.hynexus.HytaleUi" fieldName="INSTANCE" extensions="ui"/>
+    <lang.parserDefinition language="HyNexusUI" implementationClass="io.github.mystifiedsky.hynexus.HytaleUi$Parser"/>
+    <lang.syntaxHighlighterFactory language="HyNexusUI" implementationClass="io.github.mystifiedsky.hynexus.HytaleUi$Highlight"/>
+    <lang.braceMatcher language="HyNexusUI" implementationClass="io.github.mystifiedsky.hynexus.HytaleUi$Braces"/>
+    <completion.contributor language="HyNexusUI" implementationClass="io.github.mystifiedsky.hynexus.HytaleUi$Complete"/>
     <configurationType implementation="io.github.mystifiedsky.hynexus.ServerType"/>
     <toolWindow id="HyNexus" icon="/icons/hynexus.svg" anchor="right" factoryClass="io.github.mystifiedsky.hynexus.Toolbox"/>
   </extensions>

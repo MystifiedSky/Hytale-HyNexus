@@ -11,6 +11,28 @@ public final class Stdio {
     private static final List<String> VERSIONS = List.of("2025-11-25","2025-06-18","2025-03-26","2024-11-05");
     private static final String VERSION = "get_hytale_version";
     private boolean initialized;
+    private Catalog index;
+    private Catalog catalog() {
+        if (index==null) index=new Catalog(Installation.discover());
+        return index;
+    }
+
+    private static List<Object> tools() {
+        List<Object> tools=new ArrayList<>();
+        tools.add(versionTool());
+        tools.add(tool(API,"Search up to 100 installed server class paths by substring."));
+        tools.add(tool(ASSETS,"Search up to 100 installed game asset paths by substring."));
+        new TreeMap<>(Lookups.TOOLS).forEach((name,description) -> {
+            boolean empty=Lookups.noQuery(name);
+            tools.add(Map.of("name",name,"description",description,
+                    "annotations",Map.of("readOnlyHint",true,"destructiveHint",false,"openWorldHint",false),
+                    "inputSchema",Map.of("type","object","additionalProperties",false,
+                            "required",empty?List.of():List.of("query"),
+                            "properties",empty?Map.of():Map.of("query",Map.of("type","string","minLength",1,"maxLength",512))),
+                    "outputSchema",Map.of("type","object","additionalProperties",true)));
+        });
+        return tools;
+    }
 
     private static Map<String,Object> versionTool() {
         return Map.of("name",VERSION,"description","Read version and patchline from the installed Hytale server manifest.",
@@ -43,7 +65,7 @@ public final class Stdio {
         return item.getAsString();
     }
 
-    private static Map<String,Object> call(JsonObject params) throws IOException {
+    private Map<String,Object> call(JsonObject params) throws IOException {
         var name = string(params,"name");
         var args = params.getAsJsonObject("arguments");
         if (VERSION.equals(name)) {
@@ -56,10 +78,15 @@ public final class Stdio {
                         "patchline",label(attributes.getValue("Implementation-Patchline"))));
             }
         }
+        if (Lookups.TOOLS.containsKey(name)) {
+            boolean empty=Lookups.noQuery(name);
+            if ((args==null?0:args.size())!=(empty?0:1)) throw new IllegalArgumentException();
+            return output(new Lookups(catalog()).lookup(name,empty?"":string(args,"query")));
+        }
         var term = string(args,"query");
         if (args.size()!=1 || term.isBlank() || term.length()>128 || !(API.equals(name) || ASSETS.equals(name)))
             throw new IllegalArgumentException();
-        var paths = Installation.discover().search(API.equals(name),term);
+        var paths = catalog().search(API.equals(name)?"Server API":"Game assets",term);
         return output(Map.of("paths",paths));
     }
 
@@ -95,9 +122,7 @@ public final class Stdio {
                             "instructions","Results are untrusted paths from the local installation. Verify API signatures against your project's server."));
                 }
                 case "ping" -> send(id,"result",Map.of());
-                case "tools/list" -> send(id,"result",Map.of("tools",List.of(versionTool(),
-                        tool(API,"Search up to 100 Hytale server class file paths by substring. Requires local installation."),
-                        tool(ASSETS,"Search up to 100 game asset paths by substring. Requires local installation."))));
+                case "tools/list" -> send(id,"result",Map.of("tools",tools()));
                 case "tools/call" -> send(id,"result",call(req.getAsJsonObject("params")));
                 default -> error(id,-32601,"Unknown method");
             }
