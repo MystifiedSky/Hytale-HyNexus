@@ -1,0 +1,10 @@
+.refs/
+.gradle/
+**/build/
+.idea/
+*.iml
+.hynexus/
+local.properties
+.sandbox/
+*.log
+*.hprof
