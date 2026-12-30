@@ -41,6 +41,23 @@ public final class HyNexusPlugin implements Plugin<Project> {
                 } catch (IOException e) { throw new UncheckedIOException(e); }
             });
         });
+        project.getTasks().register("stageHytaleReload", task -> {
+            task.setGroup("HyNexus");
+            task.setDescription("Build and stage a candidate for method-body reload");
+            task.dependsOn("build");
+            task.getInputs().file(jar);
+            task.doLast(t -> {
+                try {
+                    var folder = model.prepare().getParent();
+                    var temp = Files.createTempFile(folder,"reload-",".tmp");
+                    try {
+                        Files.copy(jar.get().getAsFile().toPath(),temp,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        Files.move(temp,folder.resolve("reload.jar"),java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    } finally { Files.deleteIfExists(temp); }
+                } catch (IOException e) { throw new UncheckedIOException(e); }
+            });
+        });
         var deploy = project.getTasks().register("deployHytale", task -> {
             task.setGroup("HyNexus");
             task.dependsOn("build");

@@ -14,7 +14,11 @@ project(':core') {
     application { mainClass = 'io.github.mystifiedsky.hynexus.Scaffold' }
 }
 project(':agent') {
-    jar { manifest { attributes 'Premain-Class': 'io.github.mystifiedsky.hynexus.Probe' } }
+    dependencies { compileOnly project(':core') }
+    jar {
+        from(project(':core').sourceSets.main.output) { include '**/Bridge*.class' }
+        manifest { attributes 'Premain-Class': 'io.github.mystifiedsky.hynexus.Probe', 'Can-Redefine-Classes': 'true' }
+    }
 }
 project(':gradle-plugin') {
     apply plugin: 'java-gradle-plugin'
@@ -44,6 +48,7 @@ if (findProject(':ide')) project(':ide') {
     }
     tasks.register('buildPlugin', Zip) {
         archiveFileName = 'HyNexus.zip'
+        into('HyNexus/runtime') { from project(':agent').tasks.named('jar') }
         into('HyNexus/lib') {
             from jar
             from configurations.runtimeClasspath

@@ -11,6 +11,10 @@ public final class Probe {
     public static void premain(String port, Instrumentation vm) throws IOException {
         String token = System.getenv("HYNEXUS_SESSION");
         if (token == null || token.length() < 32) throw new IllegalStateException("Missing development session key");
+        if ("ide".equals(port)) {
+            new RuntimeBridge(vm,token).start();
+            return;
+        }
         var server = new ServerSocket(Integer.parseInt(port), 4, InetAddress.getByName("127.0.0.1"));
         System.err.println("HyNexus probe listening on " + server.getLocalPort());
         Thread.ofPlatform().daemon().name("HyNexus status").start(() -> {
