@@ -186,7 +186,7 @@ public final class Toolbox implements ToolWindowFactory {
                 Path dir=Path.of(base).resolve(name);
                 Scaffold.create(dir,name,language==1);
                 com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(dir);
-                return () -> show("Created "+name,dir+"\n\nSet HYNEXUS_SOURCE to your HyNexus checkout. Open this folder as a Gradle project using Java 25.",null);
+                return () -> show("Created "+name,dir+"\n\nOpen this folder as a Gradle project using Java 25. Select Hytale to run or debug.",null);
             },true);
         }
     }

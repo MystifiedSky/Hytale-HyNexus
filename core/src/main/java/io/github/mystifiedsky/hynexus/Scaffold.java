@@ -14,6 +14,23 @@ public final class Scaffold {
     public static void create(Path root, String name, boolean kotlin) throws IOException {
         if (!name.matches("[A-Z][A-Za-z0-9]{1,48}")) throw new IllegalArgumentException("Use a capitalized Java class name");
         Files.createDirectory(root);
+        Path tooling;
+        try {
+            tooling=Path.of(Scaffold.class.getProtectionDomain().getCodeSource().getLocation().toURI())
+                    .getParent().getParent().resolve("tooling");
+        } catch (java.net.URISyntaxException e) { throw new IOException("Invalid distribution location",e); }
+        if (Files.isRegularFile(tooling.resolve("gradlew"))) {
+            try (var files=Files.walk(tooling)) {
+                for (Path entry:files.toList()) {
+                    if (Files.isSymbolicLink(entry)) throw new IOException("Unexpected link in bundled tooling");
+                    Path dest=root.resolve(tooling.relativize(entry));
+                    if (Files.isDirectory(entry)) Files.createDirectories(dest);
+                    else Files.copy(entry,dest);
+                }
+            }
+            if (!System.getProperty("os.name","").startsWith("Windows") && !root.resolve("gradlew").toFile().setExecutable(true,true))
+                throw new IOException("Unable to mark generated wrapper executable");
+        }
         Files.writeString(Files.createDirectory(root.resolve(".run")).resolve("Hytale.run.xml"),"""
                 <component name="ProjectRunConfigurationManager">
                   <configuration default="false" name="Hytale" type="HyNexusServer" factoryName="HyNexusServer" instance="local" port="5520">
@@ -23,12 +40,27 @@ public final class Scaffold {
                 """);
         Files.writeString(root.resolve(".gitignore"),".gradle/\nbuild/\n.hynexus/\n.idea/\n");
         Files.writeString(root.resolve("settings.gradle"),"""
-                pluginManagement { includeBuild(providers.environmentVariable("HYNEXUS_SOURCE").get()) }
+                pluginManagement {
+                    def bundled = file('.hynexus/repository')
+                    if (bundled.isDirectory()) {
+                        repositories {
+                            maven {
+                                url = bundled.toURI()
+                                content { includeGroup 'io.github.mystifiedsky.hynexus' }
+                            }
+                            gradlePluginPortal()
+                        }
+                    } else {
+                        def source = providers.environmentVariable('HYNEXUS_SOURCE').orNull
+                        if (!source) throw new GradleException('Set HYNEXUS_SOURCE to a trusted HyNexus checkout')
+                        includeBuild(source)
+                    }
+                }
                 rootProject.name = '%s'
                 """.formatted(name));
         Files.writeString(root.resolve("build.gradle"),"""
                 plugins {
-                    id 'io.github.mystifiedsky.hynexus'
+                    id 'io.github.mystifiedsky.hynexus' version '0.1.0'
                     %s
                 }
                 repositories { mavenCentral() }

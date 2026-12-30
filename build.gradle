@@ -32,6 +32,30 @@ project(':gradle-plugin') {
         }
     }
 }
+// A private file repository, never a publishing service. Gradle writes the plugin marker and POMs.
+def localRepo = layout.buildDirectory.dir('bootstrap-repository')
+configure([project(':core'),project(':gradle-plugin')]) {
+    apply plugin: 'maven-publish'
+    publishing.repositories.maven {
+        name = 'bootstrap'
+        url = localRepo.get().asFile
+    }
+}
+project(':core') {
+    publishing.publications.create('coreLib', MavenPublication) { from components.java }
+}
+def bundle = tasks.register('bundleTooling', Sync) {
+    dependsOn ':core:publishAllPublicationsToBootstrapRepository', ':gradle-plugin:publishAllPublicationsToBootstrapRepository'
+    into layout.buildDirectory.dir('tooling')
+    from(localRepo) {
+        into '.hynexus/repository'
+        include '**/*.jar','**/*.pom'
+    }
+    from(rootProject.projectDir) { include 'gradlew','gradlew.bat','gradle/wrapper/*' }
+}
+project(':core') {
+    distributions.main.contents { from(bundle) { into 'tooling' } }
+}
 project(':knowledge') {
     dependencies {
         api project(':core')
@@ -58,6 +82,7 @@ if (findProject(':ide')) project(':ide') {
     }
     tasks.register('buildPlugin', Zip) {
         archiveFileName = 'HyNexus.zip'
+        into('HyNexus/tooling') { from bundle }
         into('HyNexus/runtime') { from project(':agent').tasks.named('jar') }
         into('HyNexus/lib') {
             from jar

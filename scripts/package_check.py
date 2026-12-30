@@ -22,7 +22,7 @@ for path in [Path('ide/build/distributions/HyNexus.zip'),Path('mcp/build/distrib
     with ZipFile(path) as archive:
         validate(archive)
         if path.name=='HyNexus.zip':
-            assert sorted(n for n in archive.namelist() if n.endswith('.jar'))==[
+            assert sorted(n for n in archive.namelist() if n.endswith('.jar') and '/tooling/' not in n)==[
                 'HyNexus/lib/asm-9.9.1.jar','HyNexus/lib/core-0.1.0.jar','HyNexus/lib/ide-0.1.0.jar',
                 'HyNexus/lib/knowledge-0.1.0.jar','HyNexus/runtime/agent-0.1.0.jar']
     print(path,'OK')

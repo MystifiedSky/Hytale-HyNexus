@@ -5,6 +5,6 @@ public final class ${NAME} extends com.hypixel.hytale.component.system.tick.Enti
     @Override public com.hypixel.hytale.component.query.Query<com.hypixel.hytale.server.core.universe.world.storage.EntityStore> getQuery() { return com.hypixel.hytale.component.query.Query.any(); }
     @Override public void tick(float delta, int index, com.hypixel.hytale.component.ArchetypeChunk<com.hypixel.hytale.server.core.universe.world.storage.EntityStore> chunk,
             com.hypixel.hytale.component.Store<com.hypixel.hytale.server.core.universe.world.storage.EntityStore> store, com.hypixel.hytale.component.CommandBuffer<com.hypixel.hytale.server.core.universe.world.storage.EntityStore> buffer) {
-        
+
     }
 }
