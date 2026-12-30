@@ -29,6 +29,10 @@ for repo in ('tools','pr','gradle','hyve'):
         for i,(kind,value) in enumerate([('source',name)]+registrations):
             ident=hashlib.sha1((key+str(i)).encode()).hexdigest()[:10]
             row=[ident,value,repo,file,kind+' '+', '.join(signals[:5]),', '.join(tests[:4]) or 'unknown',', '.join(d.split('.')[-1] for d in deps[:3]) or 'see inventory',target,'Not started','compare '+value+' with baseline','pending','review required']
+            if value in {'HytaleNewProjectWizard','HytaleRunConfigurationSetup','AssetScannerService','HytaleDevPlugin','HytaleInstallationFinder','DevBridgeServer','DevBridgeConnection','HytaleKnowledgeToolset','HytaleToolWindowFactory','HytaleModuleBuilder'}:
+                row[8]='In progress'
+                row[10]='test-results.md'
+                row[11]='partial alternative only, parity unverified'
             matrix.append(' | '.join(x.replace('|','/') for x in row))
 (out/'inventory.json').write_text(json.dumps(inventory,indent=1),encoding='utf8')
 (out/'feature-parity-matrix.md').write_text('\n'.join(matrix)+'\n',encoding='utf8')

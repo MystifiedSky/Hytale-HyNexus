@@ -1,0 +1,95 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "components": [
+    {
+      "type": "library",
+      "name": "agent",
+      "version": "0.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a38e9fac5065796887627cc8705d777fa729ae44b2f23d36c0f63dc7461fd247"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ide",
+      "version": "0.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d48f7500dc1e4466bd26fc3867bb858f58ce50f92bdbf2dc8f6ffb6c44d63909"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gradle-plugin",
+      "version": "0.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4e7f0f6616f7f170898368ac3e1f5a883cc5aaba77cd096e6ba4c68265070c47"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "core",
+      "version": "0.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "87325eb09bbf2ca6568bd673668d0cb6260b0c73de36731dcee25307d70903bc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "error_prone_annotations",
+      "version": "2.41.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a56e782b5b50811ac204073a355a21d915a2107fce13ec711331ad036f660fcc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gson",
+      "version": "2.13.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dd0ce1b55a3ed2080cb70f9c655850cda86c206862310009dcb5e5c95265a5e0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mcp",
+      "version": "0.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ba46de364bb7bde2f11cd3392e06a62fda927963045d82ce84deaedab7065e10"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gradle-wrapper",
+      "version": "9.5.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7"
+        }
+      ]
+    }
+  ]
+}

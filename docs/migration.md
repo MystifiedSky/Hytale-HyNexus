@@ -1,0 +1,3 @@
+# Coexistence
+
+There is no automatic importer. Back up existing project settings, source, manifests, run profiles and private worlds before experimenting. Open a separate checkout or generate a new project, then selectively move your own source and resources. Keep the old Gradle setup intact in the original checkout. Confirm a clean build and compare the resulting manifest before any deployment. Do not copy credentials or production worlds. Leave existing editors installed for formats that this build cannot handle. Use HyNexus's distinct configuration and MCP names to avoid overwriting other integrations.
