@@ -20,11 +20,13 @@ public final class Toolbox implements ToolWindowFactory {
         var query = new JBTextField();
         query.getEmptyText().setText("Search paths or class names");
         var search = new JButton("Search");
-        var create = new JButton("Create Java plugin in project...");
+        var create = new JButton("Create plugin in project...");
         controls.add(source, BorderLayout.NORTH);
         controls.add(query, BorderLayout.CENTER);
         controls.add(search, BorderLayout.EAST);
         var output = new JBTextArea();
+        output.setLineWrap(true);
+        output.setWrapStyleWord(true);
         output.setEditable(false);
         panel.add(controls, BorderLayout.NORTH);
         panel.add(new JBScrollPane(output), BorderLayout.CENTER);
@@ -60,12 +62,15 @@ public final class Toolbox implements ToolWindowFactory {
         });
         query.addActionListener(event -> search.doClick());
         create.addActionListener(event -> {
-            String name = Messages.showInputDialog(project,"New subdirectory and Java class name","HyNexus",null);
+            String name = Messages.showInputDialog(project,"New subdirectory and class name","HyNexus",null);
             if (name == null) return;
+            String[] choices = {"Java","Kotlin"};
+            int language = Messages.showDialog(project,"Select the plugin language","HyNexus",choices,0,null);
+            if (language < 0) return;
             String base = project.getBasePath();
             worker.run(() -> {
                 Path dir = Path.of(base).resolve(name);
-                Scaffold.create(dir,name);
+                Scaffold.create(dir,name,language==1);
                 com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(dir);
                 return "Created " + dir + "\nSet HYNEXUS_SOURCE to your HyNexus checkout. Open the folder as a Gradle project and run deployHytale with Java 25.";
             });

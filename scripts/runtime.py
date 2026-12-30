@@ -1,9 +1,10 @@
 """Opt-in test after deploying the generated Orbit example. Uses disposable world data."""
-import os, socket, subprocess, secrets, json, time, threading, re
+import sys, os, socket, subprocess, secrets, json, time, threading, re
 from pathlib import Path
 home=Path(os.environ['HYTALE_HOME']).resolve()
 root=Path(__file__).resolve().parents[1]
-work=root/'.sandbox/Orbit/.hynexus/servers/local'
+name='Comet' if '--kotlin' in sys.argv else 'Orbit'
+work=root/'.sandbox'/name/'.hynexus/servers/local'
 assert (work/'mods/development.jar').is_file() and work.resolve()==work
 token=secrets.token_hex(32)
 agent=root/'agent/build/libs/agent-0.1.0.jar'
@@ -16,8 +17,8 @@ try:
     for raw in proc.stdout:
         line=re.sub(r'\x1b\[[0-9;]*m','',raw.decode(errors='replace')).strip()
         if 'probe listening on' in line: port=int(line.split()[-1])
-        if 'Orbit initialized' in line: initialized=True
-        if any(x in line for x in ('Orbit','booted','Failed to load plugin','Exception','Shutdown complete')):
+        if name+' initialized' in line: initialized=True
+        if any(x in line for x in (name,'booted','Failed to load plugin','Exception','Shutdown complete')):
             print(line[:250],flush=True)
         if 'Server Booted' in line or 'Server booted' in line:
             ready=True
@@ -29,7 +30,7 @@ try:
                 status=json.load(s.makefile())
                 print(status,flush=True)
                 assert status['hytaleClasses']>0
-            proc.stdin.write(b'help\nstop\n')
+            proc.stdin.write(b'help\nupdate check\nstop\n')
             proc.stdin.flush()
     assert proc.wait()==0 and ready and initialized
 finally:

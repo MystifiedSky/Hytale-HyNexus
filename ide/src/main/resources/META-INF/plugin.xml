@@ -4,7 +4,7 @@
   <vendor>MystifiedSky</vendor>
   <version>0.1.0</version>
   <idea-version since-build="263" until-build="263.*"/>
-  <description>One plugin. Endless possibilities. Browse local Hytale game assets and server API classes, and scaffold Java plugins for Gradle. Unofficial community project.</description>
+  <description>One plugin. Endless possibilities. Browse local Hytale game assets and server API classes, and scaffold Java and Kotlin plugins for Gradle. Unofficial community project.</description>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.java</depends>
   <depends>org.jetbrains.plugins.gradle</depends>

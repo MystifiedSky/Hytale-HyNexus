@@ -31,7 +31,11 @@ public final class ServerType extends ConfigurationTypeBase {
         });
     }
 
-    static final class Config extends RunConfigurationBase<RunConfigurationOptions> {
+    static final class Config extends RunConfigurationBase<RunConfigurationOptions> implements ModuleRunProfile {
+        @Override public com.intellij.openapi.module.Module[] getModules() {
+            return com.intellij.openapi.module.ModuleManager.getInstance(getProject()).getModules();
+        }
+        @Override public boolean isBuildBeforeLaunchAddedByDefault() { return false; }
         private String instance = "local";
         private int port = 5520;
         Config(Project project, ConfigurationFactory factory) {
@@ -78,7 +82,7 @@ public final class ServerType extends ConfigurationTypeBase {
             return new JavaCommandLineState(env) {
                 @Override protected boolean isReadActionRequired() { return false; }
                 @Override protected JavaParameters createJavaParameters() throws ExecutionException {
-                    var sdk = ReadAction.compute(() -> ProjectRootManager.getInstance(project).getProjectSdk());
+                    var sdk = ReadAction.computeBlocking(() -> ProjectRootManager.getInstance(project).getProjectSdk());
                     if (sdk == null) throw new ExecutionException("Select a Java 25 project SDK");
                     try {
                         var model = new Workspace(base,instance,Installation.discover());
