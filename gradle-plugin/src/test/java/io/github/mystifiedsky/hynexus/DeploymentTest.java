@@ -26,6 +26,13 @@ public class DeploymentTest {
         var runner = GradleRunner.create().withPluginClasspath().withEnvironment(env)
                 .withProjectDir(dir.toFile()).withArguments("deployHytale","-Pinstance=demo","--offline");
         runner.build();
+        runner.withArguments("prepareHytaleBootstrap","-Pinstance=demo","--offline").build();
+        try (var dirs = Files.list(dir.resolve(".hynexus/servers/demo"))) {
+            var stage = dirs.filter(d -> d.getFileName().toString().startsWith("bootstrap-")).findFirst().orElseThrow();
+            assertEquals(-1, Files.mismatch(home.resolve("Server/HytaleServer.jar"),stage.resolve("HytaleServer.jar")));
+            assertFalse(Files.exists(stage.resolve("Assets.zip")));
+        }
+        runner.withArguments("deployHytale","-Pinstance=demo","--offline");
         var target = dir.resolve(".hynexus/servers/demo/mods/development.jar");
         byte[] deployed = Files.readAllBytes(target);
         Files.createDirectories(dir.resolve("src/main/java"));

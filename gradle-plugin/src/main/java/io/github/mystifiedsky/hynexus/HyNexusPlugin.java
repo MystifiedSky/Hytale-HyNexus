@@ -3,7 +3,11 @@ package io.github.mystifiedsky.hynexus;
 import org.gradle.api.*;
 import org.gradle.api.tasks.Exec;
 import org.gradle.jvm.tasks.Jar;
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.jar.JarFile;
 
 public final class HyNexusPlugin implements Plugin<Project> {
     public void apply(Project project) {
@@ -13,13 +17,37 @@ public final class HyNexusPlugin implements Plugin<Project> {
                 project.getProviders().gradleProperty("instance").getOrElse("local"), game);
         project.getDependencies().add("compileOnly", project.files(game.server().toFile()));
         var jar = project.getTasks().named("jar", Jar.class).flatMap(Jar::getArchiveFile);
+        project.getTasks().register("hytaleInfo", task -> {
+            task.setGroup("HyNexus");
+            task.setDescription("Show server version, asset archive size and selected instance");
+            task.doLast(t -> {
+                try (var archive = new JarFile(game.server().toFile())) {
+                    var attrs = archive.getManifest().getMainAttributes();
+                    t.getLogger().lifecycle("Hytale {} ({}) | {} asset bytes | instance {}",
+                            attrs.getValue("Implementation-Version"), attrs.getValue("Implementation-Patchline"),
+                            Files.size(game.assets()), model.instance());
+                } catch (IOException e) { throw new UncheckedIOException(e); }
+            });
+        });
+        project.getTasks().register("prepareHytaleBootstrap", task -> {
+            task.setGroup("HyNexus");
+            task.setDescription("Stage the official installer in a new private directory without touching live worlds");
+            task.doLast(t -> {
+                try {
+                    var root = model.prepare().getParent();
+                    var stage = Files.createTempDirectory(root,"bootstrap-");
+                    Files.copy(game.server(),stage.resolve("HytaleServer.jar"));
+                    t.getLogger().lifecycle("From a private terminal in {} run java -jar HytaleServer.jar --bootstrap",stage);
+                } catch (IOException e) { throw new UncheckedIOException(e); }
+            });
+        });
         var deploy = project.getTasks().register("deployHytale", task -> {
             task.setGroup("HyNexus");
             task.dependsOn("build");
             task.getInputs().file(jar);
             task.doLast(t -> {
                 try { t.getLogger().lifecycle("Deployed {}",model.deploy(jar.get().getAsFile().toPath())); }
-                catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+                catch (IOException e) { throw new UncheckedIOException(e); }
             });
         });
         project.getTasks().register("runHytale", Exec.class, task -> {

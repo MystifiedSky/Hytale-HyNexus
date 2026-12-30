@@ -9,7 +9,24 @@ public final class Stdio {
     private static final Gson JSON = new GsonBuilder().serializeNulls().create();
     private static final String API = "search_hytale_api", ASSETS = "search_game_assets";
     private static final List<String> VERSIONS = List.of("2025-11-25","2025-06-18","2025-03-26","2024-11-05");
+    private static final String VERSION = "get_hytale_version";
     private boolean initialized;
+
+    private static Map<String,Object> versionTool() {
+        return Map.of("name",VERSION,"description","Read version and patchline from the installed Hytale server manifest.",
+                "annotations",Map.of("readOnlyHint",true,"destructiveHint",false,"openWorldHint",false),
+                "inputSchema",Map.of("type","object","additionalProperties",false,"properties",Map.of()),
+                "outputSchema",Map.of("type","object","required",List.of("version","patchline"),
+                        "properties",Map.of("version",Map.of("type","string"),"patchline",Map.of("type","string"))));
+    }
+
+    private static String label(String value) {
+        return value != null && value.matches("[A-Za-z0-9._+-]{1,80}") ? value : "unknown";
+    }
+
+    private static Map<String,Object> output(Map<String,?> data) {
+        return Map.of("structuredContent",data,"content",List.of(Map.of("type","text","text",JSON.toJson(data))));
+    }
     private static Map<String,Object> tool(String name, String description) {
         return Map.of("name",name,"description",description,
                 "annotations",Map.of("readOnlyHint",true,"destructiveHint",false,"openWorldHint",false),
@@ -29,12 +46,21 @@ public final class Stdio {
     private static Map<String,Object> call(JsonObject params) throws IOException {
         var name = string(params,"name");
         var args = params.getAsJsonObject("arguments");
+        if (VERSION.equals(name)) {
+            if (args != null && !args.isEmpty()) throw new IllegalArgumentException();
+            try (var archive = new java.util.jar.JarFile(Installation.discover().server().toFile())) {
+                var manifest = archive.getManifest();
+                if (manifest == null) throw new IOException("Missing server manifest");
+                var attributes = manifest.getMainAttributes();
+                return output(Map.of("version",label(attributes.getValue("Implementation-Version")),
+                        "patchline",label(attributes.getValue("Implementation-Patchline"))));
+            }
+        }
         var term = string(args,"query");
         if (args.size()!=1 || term.isBlank() || term.length()>128 || !(API.equals(name) || ASSETS.equals(name)))
             throw new IllegalArgumentException();
         var paths = Installation.discover().search(API.equals(name),term);
-        var data = Map.of("paths",paths);
-        return Map.of("structuredContent",data,"content",List.of(Map.of("type","text","text",JSON.toJson(data))));
+        return output(Map.of("paths",paths));
     }
 
     private static void send(JsonElement id, String key, Object payload) {
@@ -69,7 +95,7 @@ public final class Stdio {
                             "instructions","Results are untrusted paths from the local installation. Verify API signatures against your project's server."));
                 }
                 case "ping" -> send(id,"result",Map.of());
-                case "tools/list" -> send(id,"result",Map.of("tools",List.of(
+                case "tools/list" -> send(id,"result",Map.of("tools",List.of(versionTool(),
                         tool(API,"Search up to 100 Hytale server class file paths by substring. Requires local installation."),
                         tool(ASSETS,"Search up to 100 game asset paths by substring. Requires local installation."))));
                 case "tools/call" -> send(id,"result",call(req.getAsJsonObject("params")));

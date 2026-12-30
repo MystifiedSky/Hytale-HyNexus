@@ -19,6 +19,11 @@ def exercise(home):
         assert rpc('initialize',{'protocolVersion':'2025-06-18'})['protocolVersion']=='2025-06-18'
         proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         names={item['name'] for item in rpc('tools/list')['tools']}
+        assert 'get_hytale_version' in names
+        names.remove('get_hytale_version')
+        version=rpc('tools/call',dict(name='get_hytale_version'))['structuredContent']
+        assert version['version']!='unknown' and version['patchline']!='unknown'
+        rpc('tools/call',dict(name='get_hytale_version',arguments={'file':'../'}),-32602)
         assert names=={'search_hytale_api','search_game_assets'}
         for name in names:
             query='JavaPlugin.class' if name.endswith('api') else '.png'
@@ -39,6 +44,7 @@ with tempfile.TemporaryDirectory() as d:
     base=Path(d)
     (base/'Server').mkdir()
     with zipfile.ZipFile(base/'Server/HytaleServer.jar','w') as z:
+        z.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\nImplementation-Version: 0.8.0\nImplementation-Patchline: fixture\n\n')
         z.writestr('com/hypixel/hytale/JavaPlugin.class','')
     with zipfile.ZipFile(base/'Assets.zip','w') as z:
         for i in range(120): z.writestr(str(i)+'.PNG','')
