@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 184" width="960" height="184" role="img" aria-labelledby="title">
+  <title id="title">How HyNexus launches a project server</title>
+  <rect width="960" height="184" rx="14" fill="#101923"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <g transform="translate(30 26)">
+      <path d="M2 2v20l17-10z" fill="none" stroke="#63dfae" stroke-width="2.5" stroke-linejoin="round"/>
+      <text x="32" y="19" fill="#63dfae" font-size="18" font-weight="bold">Run or Debug</text>
+      <path d="M174 12H900" stroke="#324454"/>
+    </g>
+    <g stroke="#304557" fill="#192735">
+      <rect x="26" y="70" width="268" height="88" rx="9"/>
+      <rect x="346" y="70" width="268" height="88" rx="9"/>
+      <rect x="666" y="70" width="268" height="88" rx="9"/>
+    </g>
+    <path d="M307 114h25m-8-8 8 8-8 8m303-8h25m-8-8 8 8-8 8" fill="none" stroke="#5bd2d9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#f1f7fc" font-size="20" font-weight="bold">
+      <text x="46" y="106">Build with Gradle</text>
+      <text x="366" y="106">Install by mod ID</text>
+      <text x="686" y="106">Start Hytale</text>
+    </g>
+    <g font-family="Consolas,monospace" font-size="16" fill="#87dce3">
+      <text x="46" y="136">myquest-1.0.1.jar</text>
+      <text x="366" y="136">server/mods/</text>
+      <text x="686" y="136">127.0.0.1:5520</text>
+    </g>
+  </g>
+</svg>

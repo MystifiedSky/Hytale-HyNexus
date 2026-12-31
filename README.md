@@ -1,38 +1,123 @@
-# Hytale HyNexus
+<p align="center">
+  <img src="ide/src/main/resources/META-INF/pluginIcon.svg" width="88" height="88" alt="">
+</p>
 
-**One plugin. Endless possibilities.**
+<h1 align="center">HyNexus</h1>
 
-An unofficial community toolkit for Hytale plugin authors. This 0.2.0 development build creates Java and Kotlin projects, compiles against your local server, deploys to isolated folders, runs and debugs from IntelliJ, and searches installed archives. It also supports local server snapshots, method reload, structured asset editing and MCP. See the [0.2.0 acceptance report](docs/report.md) for the scope of this preview. See [test evidence](docs/test-results.md) and [remaining work](docs/known-limitations.md).
+<p align="center">
+  <strong>A free, open-source IntelliJ IDEA plugin for Hytale server development.</strong><br>
+  Write your mod in Java or Kotlin, press Debug, and hit a breakpoint on your local server.
+</p>
 
-## Release a version
+<p align="center">
+  <a href="https://github.com/MystifiedSky/Hytale-HyNexus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MystifiedSky/Hytale-HyNexus?style=flat-square&amp;color=20a5b5"></a>
+  <a href="https://github.com/MystifiedSky/Hytale-HyNexus/actions/workflows/check.yml"><img alt="Headless checks" src="https://github.com/MystifiedSky/Hytale-HyNexus/actions/workflows/check.yml/badge.svg"></a>
+  <a href="#download"><img alt="IntelliJ IDEA 2026.3" src="https://img.shields.io/badge/IntelliJ_IDEA-2026.3-357ec7?style=flat-square"></a>
+  <a href="LICENSE"><img alt="GPL v3" src="https://img.shields.io/badge/license-GPLv3-555?style=flat-square"></a>
+</p>
 
-1. Merge the changes you want into `main`. Open [Release HyNexus](https://github.com/MystifiedSky/Hytale-HyNexus/actions/workflows/release.yml) and click **Run workflow**.
-2. Select `main` and enter an unused version such as `0.2.0` without a leading `v`. Check **Build and test only** for a rehearsal. The runner checks out the latest `main` when the job starts and records the commit in the run summary.
-3. A successful normal run creates a public [GitHub release](https://github.com/MystifiedSky/Hytale-HyNexus/releases) at that commit with a `vX.Y.Z` tag, generated notes, the plugin ZIP and its SHA-256 checksum. Dry runs only upload a workflow artifact.
-4. Upload **HyNexus-X.Y.Z.zip** from the release assets to [JetBrains Marketplace](https://plugins.jetbrains.com/). The GitHub source archives and the outer Actions artifact ZIP are unsuitable for installation. Marketplace submission stays manual.
+<p align="center">
+  <a href="https://github.com/MystifiedSky/Hytale-HyNexus/releases/latest"><strong>Download HyNexus</strong></a> ·
+  <a href="#test-your-first-change">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#make-it-yours">Settings</a> ·
+  <a href="https://github.com/MystifiedSky/Hytale-HyNexus/issues">Get help</a>
+</p>
 
-To reproduce a release from its tag, set `IDEA_HOME` as below and run `./gradlew "-PreleaseVersion=X.Y.Z" build :ide:buildPlugin` with the tag's numeric version. The local output is `ide/build/distributions/HyNexus.zip`. The workflow uses GitHub's built-in token and requires write access to repository contents.
+![Run or Debug builds your Gradle archive, installs the matching mod in server/mods, and starts Hytale on localhost.](docs/images/project-server.svg)
 
-## Test a mod in an existing project
+## Download
 
-Open **Settings > Tools > HyNexus Server** to configure your server and Gradle archive task. Select **HyNexus Server** in IntelliJ's toolbar or use **Servers > Start**. By default each project server launch builds the mod and updates the matching JAR before starting. See [deployment and server settings](docs/server-management.md).
+1. Open the [latest GitHub release](https://github.com/MystifiedSky/Hytale-HyNexus/releases/latest) and download **HyNexus-X.Y.Z.zip** under **Assets**. Keep it zipped. Skip the GitHub source archives.
+2. In IntelliJ IDEA, open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the ZIP. Restart if prompted.
+3. Open a trusted Gradle project and choose **View → Tool Windows → HyNexus** after indexing.
 
-## Quick start on Windows
+| What you need | What to check |
+| --- | --- |
+| IntelliJ IDEA 2026.3 | Build `263.*` with the Java and Gradle plugins enabled |
+| JDK 25 | Select it as the project SDK. HyNexus also checks installed JDKs and `JAVA_HOME`. |
+| Local Hytale files | Supply your own server and assets. For game discovery, `HYTALE_HOME` should contain `Server/HytaleServer.jar` and `Assets.zip`. |
 
-Use JDK 25. Set IDEA_HOME to the IntelliJ 2026.3 installation containing product-info.json. Set HYTALE_HOME to your authorized game folder containing Server/HytaleServer.jar and Assets.zip if auto-discovery fails. Run in PowerShell at the checkout root.
+## Test your first change
+
+### Already have a mod?
+
+1. Open the project root containing your Gradle build. Put `HytaleServer.jar` and `Assets.zip` in the project's `server/` directory, or select your existing test directory in **Settings → Tools → HyNexus Server**. Back up any worlds you want to keep.
+2. Change a startup log message in your mod. Select **HyNexus Server** in the top toolbar and press **Run**, or choose **HyNexus → Servers → Start**. A Gradle **Build** configuration alone won't start Hytale.
+3. Look for your message in **Console**. Send `help` to check that the server responds. Choose **Stop** before launching again.
+4. Set a breakpoint on that line and press **Debug**. When execution pauses, inspect the plugin state and resume to finish startup.
+
+### Starting from scratch?
+
+In **Explorer**, choose **Create plugin in project…**, enter `MyQuest`, and choose Java or Kotlin. Open the new `MyQuest` directory as a Gradle project, select JDK 25, and run **Hytale**. Generated projects keep test instances under `.hynexus/servers/`. [Follow the project guide](docs/project-creation.md).
+
+## Features
+
+### Test the JAR you just built
+
+When you bump `myquest-1.0.0.jar` to `myquest-1.0.1.jar`, the next Run or Debug matches the installed mod by its manifest ID and updates the filename. Your mod's data directory stays in place. A failed build or duplicate ID blocks startup so you can fix it before testing.
+
+| In the HyNexus window | Try this |
+| --- | --- |
+| [Servers](docs/server-management.md) | Check the detected JDK, server files and port. Start, debug or stop a session. |
+| [Console](docs/server-management.md) | Watch startup logs, complete a command with Tab and send it to the selected session. |
+| [Explorer](docs/asset-manager.md) | Search **Server API** for `JavaPlugin.class` to inspect signatures, or browse textures, items and NPC roles. |
+| [Designer](docs/ui-editor.md) | Open a project `.ui` file, select an element, change a value and undo the edit in the IDE. Verify the layout in game. |
+
+### Test a method without restarting
+
+In a **HyNexus workspace**, wait for the bridge to connect, edit a loaded method body and choose **Build and reload**. Trigger the method again to test the change. Restart for new fields, registration changes or updated resources. [See reload limits](docs/hot-reload.md).
+
+## Make it yours
+
+Open **Settings → Tools → HyNexus Server** for the selected run configuration.
+
+| If you want to… | Set this |
+| --- | --- |
+| Build a specific module | Set the archive task to `:plugin:shadowJar`. The default `auto` checks the root project's `shadowJar`, then `jar`. |
+| Prevent deploying the wrong mod | Set **Required mod ID** to the exact `Group:Name` from `manifest.json`. |
+| Test the installed mods unchanged | Turn off **Build and install before Run and Debug** for the project server. |
+| Keep a recovery copy | Enable the previous JAR backup. Configure world backups separately. |
+| Run a second instance | Use a separate server directory and UDP port. The default address is `127.0.0.1:5520`. |
+
+[Server settings](docs/server-management.md) · [Server updates](docs/server-updates.md) · [Gradle tasks](docs/gradle-plugin.md) · [Local MCP setup](docs/mcp-setup.md) · [MCP permissions](docs/mcp-security.md)
+
+## Contributing
+
+Read the [contribution guide](CONTRIBUTING.md) and [testing notes](docs/testing.md). Use a disposable world for live tests.
+
+<details>
+<summary><strong>Build the plugin and generate a sample project</strong></summary>
+
+With JDK 25 on your path, run these commands from the repository root in PowerShell. Set `IDEA_HOME` to the actual IDEA 2026.3 installation containing `product-info.json`. Without it, Gradle skips the IDE module.
 
 ```powershell
+$env:IDEA_HOME = 'C:\Program Files\JetBrains\IntelliJ IDEA 2026.3'
 $env:HYNEXUS_SOURCE = $PWD.Path
-$env:IDEA_HOME = 'C:\Program Files\JetBrains\IntelliJ IDEA 2025.3.3'
-.\gradlew.bat build :core:installDist :mcp:installDist
+.\gradlew.bat build :ide:buildPlugin :core:installDist :mcp:installDist
 .\core\build\install\core\bin\core.bat ..\MyQuest MyQuest
 .\gradlew.bat -p ..\MyQuest hytaleInfo deployHytale
 ```
 
-The example IDE path is the locally observed directory. Check product-info.json because the folder may retain an older version name. Without IDEA_HOME the build skips the IntelliJ module. Generated projects use a bundled wrapper and local plugin repository. HYNEXUS_SOURCE is a fallback when that repository is missing. On Linux and macOS use export, ./gradlew and the extensionless launchers. Those platforms have not been tested.
+Install `ide/build/distributions/HyNexus.zip` from disk. On Linux and macOS use `export`, `./gradlew` and the extensionless launchers. On macOS, set the IDE home to the app's `Contents` directory.
 
-Install [the ZIP](docs/installation.md), open the generated directory as a Gradle project, select a JDK 25 project SDK and choose **Hytale** in the run selector. Run starts the server on loopback. Debug can stop on the log line in setup(). Type `stop` in the console before redeploying.
+</details>
 
-## Guides
+<details>
+<summary><strong>Publish a release from main</strong></summary>
 
-[Project creation](docs/project-creation.md) · [Gradle](docs/gradle-plugin.md) · [Server management](docs/server-management.md) · [Updates](docs/server-updates.md) · [Assets](docs/asset-manager.md) · [MCP](docs/mcp-setup.md) · [Troubleshooting](docs/troubleshooting.md) · [Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Upstream record](docs/upstream-sources.md) · [Parity inventory](docs/feature-parity-matrix.md) · [Licensing](docs/licensing.md)
+Run [Release HyNexus](https://github.com/MystifiedSky/Hytale-HyNexus/actions/workflows/release.yml) on `main` with an unused `X.Y.Z` version. Omit the leading `v`. The job checks out the latest `main` when it starts and records the commit. **Build and test only** produces a rehearsal artifact.
+
+A normal run tags that commit and publishes the plugin ZIP and SHA-256 checksum to GitHub Releases. The workflow needs write access to repository contents. Upload the inner `HyNexus-X.Y.Z.zip` to [JetBrains Marketplace](https://plugins.jetbrains.com/) manually. To reproduce a release, check out its tag and run `./gradlew "-PreleaseVersion=X.Y.Z" build :ide:buildPlugin` with the numeric version.
+
+</details>
+
+## Community
+
+[Report a bug or suggest a feature](https://github.com/MystifiedSky/Hytale-HyNexus/issues) · [Troubleshooting](docs/troubleshooting.md) · [Known limitations](docs/known-limitations.md) · [Contributors](CONTRIBUTORS.md)
+
+For startup issues, include your IDEA build, JDK version, archive task and the first relevant error. Remove tokens, personal paths and server credentials before sharing logs.
+
+## License
+
+HyNexus is an unofficial community project licensed under [GNU GPL v3](LICENSE). Hytale game files are supplied by the user. See [third-party notices](THIRD_PARTY_NOTICES.md) and [distribution notes](docs/licensing.md).

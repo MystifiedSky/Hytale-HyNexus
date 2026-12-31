@@ -4,7 +4,18 @@
   <vendor url="https://github.com/MystifiedSky/Hytale-HyNexus">MystifiedSky</vendor>
   <version>${pluginVersion}</version>
   <idea-version since-build="263" until-build="263.*"/>
-  <description>HyNexus helps you develop Hytale server plugins in Java and Kotlin. Create Gradle projects, browse assets and server API classes from your local game installation, and run or debug a local server from the IDE. This unofficial community preview requires JDK 25 and a local Hytale installation. Game files are not included.</description>
+  <description><![CDATA[
+    <p>Build and debug Hytale server plugins in IntelliJ IDEA. Start a Java or Kotlin project or open an existing Gradle mod. Press Run or Debug to build the current JAR, install it on your local test server and launch Hytale.</p>
+    <ul>
+      <li><b>Deploy the right build.</b> HyNexus matches the mod by manifest ID and updates the installed filename when the version changes. Choose a Gradle archive task and keep a backup of the previous JAR.</li>
+      <li><b>Manage a local server.</b> Check Java and server files, configure memory and authentication, follow logs and send console commands.</li>
+      <li><b>Explore the game API and assets.</b> Search class signatures, items, textures and UI files from your local installation.</li>
+      <li><b>Edit and test changes.</b> Use completion and syntax highlighting in .ui files. In HyNexus workspaces, reload supported method body changes while the server runs.</li>
+    </ul>
+    <p><b>Getting started</b></p>
+    <p>Open Settings &gt; Tools &gt; HyNexus Server to select your project server directory. Choose HyNexus Server in the toolbar, or open View &gt; Tool Windows &gt; HyNexus to create a project.</p>
+    <p>Requires IntelliJ IDEA 2026.3 with Java and Gradle support, JDK 25 and a local Hytale installation. This unofficial community project does not include game files.</p>
+  ]]></description>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.java</depends>
   <depends>org.jetbrains.plugins.gradle</depends>
