@@ -24,6 +24,11 @@ with ZipFile("ide/build/distributions/HyNexus.zip") as archive:
         assert plugin.findtext("id") == "io.github.mystifiedsky.hynexus"
         assert plugin.findtext("name") == "HyNexus"
         assert plugin.findtext("version") == version
+        source = ElementTree.parse("ide/src/main/resources/META-INF/plugin.xml")
+        description = plugin.findtext("description", "").strip()
+        assert description and description == source.findtext("description", "").strip(), (
+            "Packaged Marketplace description differs from plugin.xml or is empty"
+        )
         logo = ElementTree.fromstring(jar.read("META-INF/pluginIcon.svg"))
         assert logo.get("width") == logo.get("height") == "40"
 print(f"Verified HyNexus {version}")

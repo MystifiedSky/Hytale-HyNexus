@@ -5,16 +5,18 @@
   <version>${pluginVersion}</version>
   <idea-version since-build="263" until-build="263.*"/>
   <description><![CDATA[
-    <p>Build and debug Hytale server plugins in IntelliJ IDEA. Start a Java or Kotlin project or open an existing Gradle mod. Press Run or Debug to build the current JAR, install it on your local test server and launch Hytale.</p>
+    <p>Build and debug Hytale server plugins in IntelliJ IDEA. HyNexus brings project creation, server management, automatic mod deployment, asset exploration and UI editing together in one place.</p>
+    <h3>Features</h3>
     <ul>
-      <li><b>Deploy the right build.</b> HyNexus matches the mod by manifest ID and updates the installed filename when the version changes. Choose a Gradle archive task and keep a backup of the previous JAR.</li>
-      <li><b>Manage a local server.</b> Check Java and server files, configure memory and authentication, follow logs and send console commands.</li>
-      <li><b>Explore the game API and assets.</b> Search class signatures, items, textures and UI files from your local installation.</li>
-      <li><b>Edit and test changes.</b> Use completion and syntax highlighting in .ui files. In HyNexus workspaces, reload supported method body changes while the server runs.</li>
+      <li><b>Project Creation</b> &mdash; Generate Java or Kotlin Hytale plugin projects with Gradle configuration and starter code.</li>
+      <li><b>Automatic Mod Deployment</b> &mdash; Build and install your latest mod every time you run or debug your server.</li>
+      <li><b>Server Management</b> &mdash; Configure Java, memory allocation, ports, authentication, backups and launch arguments.</li>
+      <li><b>Integrated Debugging</b> &mdash; Launch your server directly from IntelliJ and debug your plugin with breakpoints.</li>
+      <li><b>Server Console</b> &mdash; Monitor live server output, send commands and use command completion.</li>
+      <li><b>Asset Explorer</b> &mdash; Browse game assets, textures, items, NPC roles and server API classes.</li>
+      <li><b>UI Designer</b> &mdash; Inspect and edit Hytale UI files with syntax highlighting, code completion and layout previews.</li>
+      <li><b>Hot Reload</b> &mdash; Reload supported method changes without restarting your HyNexus workspace server.</li>
     </ul>
-    <p><b>Getting started</b></p>
-    <p>Open Settings &gt; Tools &gt; HyNexus Server to select your project server directory. Choose HyNexus Server in the toolbar, or open View &gt; Tool Windows &gt; HyNexus to create a project.</p>
-    <p>Requires IntelliJ IDEA 2026.3 with Java and Gradle support, JDK 25 and a local Hytale installation. This unofficial community project does not include game files.</p>
   ]]></description>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.java</depends>

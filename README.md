@@ -110,6 +110,8 @@ Run [Release HyNexus](https://github.com/MystifiedSky/Hytale-HyNexus/actions/wor
 
 A normal run tags that commit and publishes the plugin ZIP and SHA-256 checksum to GitHub Releases. The workflow needs write access to repository contents. Upload the inner `HyNexus-X.Y.Z.zip` to [JetBrains Marketplace](https://plugins.jetbrains.com/) manually. To reproduce a release, check out its tag and run `./gradlew "-PreleaseVersion=X.Y.Z" build :ide:buildPlugin` with the numeric version.
 
+Edit the Marketplace description in [plugin.xml](ide/src/main/resources/META-INF/plugin.xml) before building. In Marketplace **General Information**, select the description from `plugin.xml` so each upload refreshes the listing. Maintain the separate **Getting Started** section in Marketplace.
+
 </details>
 
 ## Community
