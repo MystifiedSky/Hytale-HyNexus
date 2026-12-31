@@ -14,7 +14,7 @@ Project servers default to authenticated access on 127.0.0.1 port 5520. Settings
 
 * Leave the archive task on `auto` to use the root `shadowJar` task when present or `jar` otherwise. For multi-module builds enter an exact task such as `:plugin:shadowJar`. Use an archive task, not a copy task such as `deployToServer`.
 * Set **Required mod ID** to the exact `Group:Name` from the mod manifest to guard against choosing the wrong module. Leaving it blank uses the built manifest.
-* The installer validates the manifest and main class. It updates the matching JAR in `mods/` under its existing filename, even if the version changed. A first install uses the built filename. Duplicate IDs, unreadable JARs, filename collisions or a failed build block startup. No mod data directories are replaced.
+* The installer validates the manifest and main class. It matches the installed mod by ID and uses the Gradle archive filename in `mods/` on every launch. A versioned build such as `example-1.6.2.jar` replaces the previous name even if the contents are identical. Duplicate IDs, unreadable JARs, filename collisions or a failed build block startup. No mod data directories are replaced.
 * The backup option retains one previous JAR per filename in `.hynexus-mod-backups/` under the server directory. Disable deployment to run installed mods unchanged. Hot reload remains specific to HyNexus workspaces.
 
 Use **Console** for the selected session's recent output and commands. Try `help` and press Enter. Pick the session under **Server activity** before sending commands or pressing **Stop**. IntelliJ's Run or Debug window also shows output.

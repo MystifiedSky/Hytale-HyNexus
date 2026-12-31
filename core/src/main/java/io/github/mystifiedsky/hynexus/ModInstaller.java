@@ -43,25 +43,38 @@ public final class ModInstaller {
                         target=file;
                     }
                 }
-                if (target==null) {
-                    target=mods.resolve(jar.getFileName());
-                    if (Files.exists(target,LinkOption.NOFOLLOW_LINKS))
-                        throw new IOException("Another mod already uses "+target.getFileName());
-                } else {
-                    if (Files.mismatch(target,staged)==-1) return target;
-                    if (backup) {
-                        Path backups=server.resolve(".hynexus-mod-backups");
-                        if (!Files.exists(backups)) Files.createDirectory(backups);
-                        if (!backups.toRealPath().equals(backups)) throw new IOException("Unsafe mod backup directory");
-                        Path copy=Files.createTempFile(backups,"previous-",".tmp");
-                        try {
-                            Files.copy(target,copy,StandardCopyOption.REPLACE_EXISTING);
-                            Files.move(copy,backups.resolve(target.getFileName()+".bak"),
-                                    StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-                        } finally { Files.deleteIfExists(copy); }
-                    }
+                Path destination=mods.resolve(jar.getFileName());
+                if (!destination.equals(target) && Files.exists(destination,LinkOption.NOFOLLOW_LINKS))
+                    throw new IOException("Another mod already uses "+destination.getFileName());
+                if (target==null) return Files.move(staged,destination);
+
+                // Identical bytes can still be installed under a previous version's name.
+                if (Files.mismatch(target,staged)==-1)
+                    return target.equals(destination)?target:Files.move(target,destination);
+                if (backup) {
+                    Path backups=server.resolve(".hynexus-mod-backups");
+                    if (!Files.exists(backups)) Files.createDirectory(backups);
+                    if (!backups.toRealPath().equals(backups)) throw new IOException("Unsafe mod backup directory");
+                    Path copy=Files.createTempFile(backups,"previous-",".tmp");
+                    try {
+                        Files.copy(target,copy,StandardCopyOption.REPLACE_EXISTING);
+                        Files.move(copy,backups.resolve(target.getFileName()+".bak"),
+                                StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+                    } finally { Files.deleteIfExists(copy); }
                 }
-                return Files.move(staged,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+                if (destination.equals(target))
+                    return Files.move(staged,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+
+                // Reserve the new filename without overwriting another mod. At most one
+                // matching JAR is visible, including if the final replacement fails.
+                Files.move(target,destination);
+                try {
+                    return Files.move(staged,destination,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException failure) {
+                    try { Files.move(destination,target); }
+                    catch (IOException rollback) { failure.addSuppressed(rollback); }
+                    throw failure;
+                }
             } finally { Files.deleteIfExists(staged); }
         }
     }

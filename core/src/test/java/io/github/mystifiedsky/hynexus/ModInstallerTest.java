@@ -31,8 +31,10 @@ public class ModInstallerTest {
         var other=mod("other.jar","Other","1");
         var installed=ModInstaller.install(server,old,"",true);
         var unrelated=ModInstaller.install(server,other,"",true);
-        assertEquals(installed,ModInstaller.install(server,update,"example:Demo",true));
-        assertEquals(-1,Files.mismatch(update,installed));
+        var deployed=ModInstaller.install(server,update,"example:Demo",true);
+        assertEquals(installed.resolveSibling("mod-2.jar"),deployed);
+        assertFalse(Files.exists(installed));
+        assertEquals(-1,Files.mismatch(update,deployed));
         assertEquals(-1,Files.mismatch(other,unrelated));
         ModInstaller.install(server,update,"",true);
         try (var backups=Files.list(server.resolve(".hynexus-mod-backups"))) {
@@ -40,6 +42,30 @@ public class ModInstallerTest {
             assertEquals(1,copies.size());
             assertEquals(-1,Files.mismatch(old,copies.getFirst()));
         }
+    }
+
+    @Test public void repairsStaleFilenameEvenWhenBytesAreIdentical() throws Exception {
+        var server=temp.newFolder("server").toPath().toRealPath();
+        var update=mod("mod-1.6.2.jar","Demo","1.6.2");
+        var mods=Files.createDirectory(server.resolve("mods"));
+        var stale=Files.copy(update,mods.resolve("mod-1.6.1.jar"));
+        var deployed=ModInstaller.install(server,update,"",true);
+        assertEquals(mods.resolve(update.getFileName()),deployed);
+        assertFalse(Files.exists(stale));
+        assertEquals(-1,Files.mismatch(deployed,update));
+        assertFalse(Files.exists(server.resolve(".hynexus-mod-backups")));
+    }
+
+    @Test public void refusesRenameOntoUnrelatedJar() throws Exception {
+        var server=temp.newFolder("server").toPath().toRealPath();
+        var old=mod("old.jar","Demo","1");
+        var update=mod("new.jar","Demo","2");
+        var other=mod("other.jar","Other","1");
+        var installed=ModInstaller.install(server,old,"",false);
+        var conflict=Files.copy(other,installed.resolveSibling("new.jar"));
+        assertThrows(IOException.class,()->ModInstaller.install(server,update,"",true));
+        assertEquals(-1,Files.mismatch(old,installed));
+        assertEquals(-1,Files.mismatch(other,conflict));
     }
 
     @Test public void refusesDuplicateWrongIdentityAndBrokenBuild() throws Exception {
