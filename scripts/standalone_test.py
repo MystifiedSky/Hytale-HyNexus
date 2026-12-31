@@ -13,6 +13,11 @@ with tempfile.TemporaryDirectory() as temp:
         subprocess.run([wrapper,'--offline','deployHytale'],cwd=project,env=env,check=True,timeout=120)
         assert (project/'.hynexus/servers/local/mods/development.jar').exists()
         if flags: continue
+        subprocess.run([wrapper,'--offline','planHytaleUpdate','installHytaleServer'],cwd=project,env=env,check=True,timeout=180)
+        server=project/'.hynexus/servers/local'
+        pinned=server/(server/'.hynexus-version').read_text().strip()
+        assert (pinned/'Assets.zip').stat().st_size>0 and (pinned/'Server/HytaleServer.jar').is_file()
+        assert len(list((server/'snapshots').glob('*.zip')))==1
         proc=subprocess.Popen([wrapper,'--offline','--console=plain','runHytale','-Pport=29557'],
                               env=env,cwd=project,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,stdin=subprocess.PIPE)
         def stop():
@@ -35,4 +40,6 @@ with tempfile.TemporaryDirectory() as temp:
             assert proc.wait()==0 and ready and loaded and stopped
         finally:
             timer.cancel()
-        print('CLI server boot and shutdown passed',flush=True)
+        subprocess.run([wrapper,'--offline','backupHytaleServer'],cwd=project,env=env,check=True,timeout=120)
+        assert len(list((server/'snapshots').glob('*.zip')))==2
+        print('CLI local import, boot, shutdown and backup passed',flush=True)

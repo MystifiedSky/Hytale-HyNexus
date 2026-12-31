@@ -87,7 +87,8 @@ public final class ServerType extends ConfigurationTypeBase {
                     var sdk = ReadAction.computeBlocking(() -> ProjectRootManager.getInstance(project).getProjectSdk());
                     if (sdk == null) throw new ExecutionException("Select a Java 25 project SDK");
                     try {
-                        workspace = new Workspace(base,instance,Installation.discover());
+                        var source = new Workspace(base,instance,Installation.discover());
+                        workspace = new Workspace(base,instance,new ServerFiles(source).selected());
                         var model = workspace;
                         var args = model.arguments(port);
                         var params = new JavaParameters();
@@ -101,7 +102,7 @@ public final class ServerType extends ConfigurationTypeBase {
                         params.setWorkingDirectory(model.directory().toString());
                         params.getProgramParametersList().addAll(args.subList(2,args.size()));
                         return params;
-                    } catch (RuntimeException e) { throw new ExecutionException(e); }
+                    } catch (RuntimeException | java.io.IOException e) { throw new ExecutionException(e); }
                 }
                 @Override protected OSProcessHandler startProcess() throws ExecutionException {
                     var error = new AtomicReference<Exception>();

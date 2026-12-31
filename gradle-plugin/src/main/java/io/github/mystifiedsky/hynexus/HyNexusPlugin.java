@@ -12,9 +12,27 @@ import java.util.jar.JarFile;
 public final class HyNexusPlugin implements Plugin<Project> {
     public void apply(Project project) {
         project.getPluginManager().apply("java");
-        var game = Installation.discover();
-        var model = new Workspace(project.getProjectDir().toPath(),
-                project.getProviders().gradleProperty("instance").getOrElse("local"), game);
+        var source = new Workspace(project.getProjectDir().toPath(),
+                project.getProviders().gradleProperty("instance").getOrElse("local"), Installation.discover());
+        var releases = new ServerFiles(source);
+        Installation game;
+        try {game=releases.selected();} catch (IOException e) {throw new UncheckedIOException(e);}
+        var model = new Workspace(source.root(),source.instance(),game);
+        for (var taskName : java.util.List.of("planHytaleUpdate","installHytaleServer","backupHytaleServer")) {
+            project.getTasks().register(taskName,task -> {
+                task.setGroup("HyNexus");
+                task.doLast(t -> {
+                    try {
+                        String message=switch(taskName) {
+                            case "planHytaleUpdate" -> releases.plan();
+                            case "installHytaleServer" -> "Installed private release "+releases.install()+". Restart Gradle sync before launch.";
+                            default -> "Private backup "+releases.backup().getFileName();
+                        };
+                        t.getLogger().lifecycle(message);
+                    } catch (IOException e) {throw new UncheckedIOException(e);}
+                });
+            });
+        }
         project.getDependencies().add("compileOnly", project.files(game.server().toFile()));
         var jar = project.getTasks().named("jar", Jar.class).flatMap(Jar::getArchiveFile);
         project.getTasks().register("hytaleInfo", task -> {

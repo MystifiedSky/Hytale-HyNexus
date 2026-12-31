@@ -13,6 +13,9 @@ import javax.swing.event.*;
 
 final class ServerPanel {
     private final Servers service;
+    private final JButton manage=new JButton("Manage...");
+    private final JButton check=new JButton("Check update");
+    private final JLabel maintenance=new JLabel();
     private final JComboBox<Servers.Session> instances=new JComboBox<>();
     private final JLabel phase=new JLabel(), connection=new JLabel();
     private final JBTextArea result=new JBTextArea(2,20);
@@ -33,7 +36,18 @@ final class ServerPanel {
         JPanel buttons=new JPanel(new GridLayout(1,2,4,4));
         buttons.add(reload);
         buttons.add(stop);
+        var maintenanceBar=new JPanel(new GridLayout(1,2,4,4));
+        maintenanceBar.add(manage);
+        maintenanceBar.add(check);
+        maintenance.putClientProperty("html.disable", Boolean.TRUE);
+        manage.addActionListener(e -> manage(project));
+        check.addActionListener(e -> {
+            var s=selected();
+            if (s!=null && s.live()) s.send("update check");
+        });
         info.add(buttons);
+        info.add(maintenanceBar);
+        result.setRows(1);
         result.setEditable(false);
         result.setLineWrap(true);
         result.setWrapStyleWord(true);
@@ -48,7 +62,8 @@ final class ServerPanel {
         top.add(entry,BorderLayout.SOUTH);
         panel.add(top,BorderLayout.NORTH);
         panel.add(new JBScrollPane(matches),BorderLayout.CENTER);
-        panel.add(new JLabel("Double-click to complete. Output appears in Run or Debug."),BorderLayout.SOUTH);
+        maintenance.setText("Double-click to complete. See Run or Debug for output.");
+        panel.add(maintenance,BorderLayout.SOUTH);
         instances.addActionListener(e -> { query.setText(""); refresh(false); });
         stop.addActionListener(e -> { var s=selected(); if(s!=null) s.send("stop"); });
         reload.addActionListener(e -> {
@@ -101,6 +116,46 @@ final class ServerPanel {
         timer.start();
     }
 
+    private void manage(Project project) {
+        if (project.getBasePath()==null) return;
+        var selected=selected();
+        String instance=Messages.showInputDialog(project,"Development instance name","Manage Hytale Files",null,
+                selected==null?"local":selected.model.instance(),null);
+        if (instance==null) return;
+        if (!instance.matches("[a-zA-Z][a-zA-Z0-9_-]{0,39}")) {
+            Messages.showErrorDialog(project,"Choose a valid server instance name.","HyNexus");return;
+        }
+        int action=Messages.showDialog(project,"Inspect a local release, back up a stopped instance, or copy the current game files.",
+                "Manage "+instance,new String[]{"Compare versions","Back up","Import release","Cancel"},0,null);
+        if (action<0 || action>=3) return;
+        if (action==2 && Messages.showYesNoDialog(project,
+                "Copy the current local game JAR and assets into "+instance+"? This selects a private release for future starts. "
+                +"Existing world data will be backed up. Do not use this to downgrade a world.",
+                "Import Hytale Release",Messages.getWarningIcon())!=Messages.YES) return;
+        var root=java.nio.file.Path.of(project.getBasePath());
+        manage.setEnabled(false);
+        maintenance.setText("Working on "+instance+"...");
+        var app=com.intellij.openapi.application.ApplicationManager.getApplication();
+        app.executeOnPooledThread(() -> {
+            String message;
+            try {
+                var files=new ServerFiles(new Workspace(root,instance,Installation.discover()));
+                message=switch (action) {
+                    case 0 -> files.plan();
+                    case 1 -> "Private backup saved in "+files.backup().getParent();
+                    default -> "Selected release "+files.install()+". Refresh Gradle before launch.";
+                };
+            } catch (Exception ex) {message="Unable to finish. "+ex.getMessage();}
+            String outcome=message;
+            app.invokeLater(() -> {
+                if (project.isDisposed()) return;
+                manage.setEnabled(true);
+                maintenance.setText(instance+"  -  "+outcome);
+                Messages.showInfoMessage(project,outcome,"HyNexus Files");
+            });
+        });
+    }
+
     private void complete(String value) { query.setText(value+" "); query.requestFocusInWindow(); }
     private void suggest() {
         var s=selected();
@@ -126,6 +181,7 @@ final class ServerPanel {
         connection.setText(s==null ? "" : "Bridge  ·  "+s.bridge+"  ·  "+s.state.commands().size()+" command paths");
         result.setText(s==null?"":s.result);
         stop.setEnabled(live);
+        check.setEnabled(live && s.phase.equals("Ready"));
         send.setEnabled(live);
         query.setEnabled(live);
         reload.setEnabled(live && s.phase.equals("Ready") && s.bridge.equals("Connected") && !s.busy.get());
