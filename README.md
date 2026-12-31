@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MystifiedSky/Hytale-HyNexus/releases/latest"><strong>Download HyNexus</strong></a> ·
+  <a href="#download"><strong>Install HyNexus</strong></a> ·
   <a href="#test-your-first-change">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="#make-it-yours">Settings</a> ·
@@ -28,9 +28,20 @@
 
 ## Download
 
+### Install from JetBrains Marketplace
+
+<a href="https://plugins.jetbrains.com/plugin/38044-hynexus"><img src="docs/images/marketplace.svg" width="245" height="48" alt="Get HyNexus from JetBrains Marketplace"></a>
+
+Once JetBrains approves HyNexus, you can install it from the listing above or open **Settings → Plugins → Marketplace** in IntelliJ IDEA, search for **HyNexus** by **MystifiedSky**, and click **Install**. If the listing isn't available yet, use the GitHub release below.
+
+### Install from a GitHub release
+
 1. Open the [latest GitHub release](https://github.com/MystifiedSky/Hytale-HyNexus/releases/latest) and download **HyNexus-X.Y.Z.zip** under **Assets**. Keep it zipped. Skip the GitHub source archives.
-2. In IntelliJ IDEA, open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the ZIP. Restart if prompted.
-3. Open a trusted Gradle project and choose **View → Tool Windows → HyNexus** after indexing.
+2. In IntelliJ IDEA, open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the ZIP.
+
+### After installation
+
+Restart IntelliJ IDEA if prompted. Open a trusted Gradle project and choose **View → Tool Windows → HyNexus** after indexing.
 
 | What you need | What to check |
 | --- | --- |
