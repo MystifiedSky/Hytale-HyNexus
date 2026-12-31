@@ -1,13 +1,14 @@
 """Opt-in test after deploying the generated Orbit example. Uses disposable world data."""
 import sys, os, socket, subprocess, secrets, json, time, threading, re
 from pathlib import Path
+from build_version import version
 home=Path(os.environ['HYTALE_HOME']).resolve()
 root=Path(__file__).resolve().parents[1]
 name='Comet' if '--kotlin' in sys.argv else 'Orbit'
 work=root/'.sandbox'/name/'.hynexus/servers/local'
 assert (work/'mods/development.jar').is_file() and work.resolve()==work
 token=secrets.token_hex(32)
-agent=root/'agent/build/libs/agent-0.2.0.jar'
+agent=root/f'agent/build/libs/agent-{version}.jar'
 proc=subprocess.Popen(['java','-Xmx3G',f'-javaagent:{agent}=0','-jar',home/'Server/HytaleServer.jar','--bind','127.0.0.1:29551','--assets',home/'Assets.zip','--disable-sentry','--auth-mode','offline'],env=dict(os.environ,HYNEXUS_SESSION=token),cwd=work,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 timer=threading.Timer(150,lambda: proc.kill() if proc.poll() is None else None)
 timer.start()

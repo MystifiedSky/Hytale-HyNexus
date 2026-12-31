@@ -17,7 +17,7 @@ public final class ServerStartup implements ProjectActivity {
         app.executeOnPooledThread(() -> {
             if (!ServerType.Config.hasServer(root.resolve("server"))) return;
             app.invokeLater(() -> {
-                if (project.isDisposed() || !com.intellij.ide.impl.TrustedProjects.isTrusted(project)) return;
+                if (project.isDisposed() || !com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project)) return;
                 var props=com.intellij.ide.util.PropertiesComponent.getInstance(project);
                 if (props.getBoolean("hynexus.server.registered")) return;
                 var manager=RunManager.getInstance(project);

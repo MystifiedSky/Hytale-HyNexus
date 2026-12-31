@@ -1,4 +1,4 @@
-def pluginVersion = providers.gradleProperty('releaseVersion').getOrElse('0.2.0')
+def pluginVersion = providers.gradleProperty('releaseVersion').getOrElse('0.2.5')
 if (!(pluginVersion ==~ /(?:0|[1-9][0-9]*)(?:[.](?:0|[1-9][0-9]*)){2}/)) {
     throw new GradleException('Expected releaseVersion in X.Y.Z format')
 }
@@ -98,7 +98,7 @@ project(':mcp') {
     }
 }
 if (findProject(':ide')) project(':ide') {
-    tasks.withType(JavaCompile).configureEach { options.compilerArgs.add('-parameters') }
+    tasks.withType(JavaCompile).configureEach { options.compilerArgs.addAll(['-parameters', '-Xlint:deprecation']) }
     dependencies {
         implementation project(':knowledge')
         compileOnly files(System.getenv('IDEA_HOME') + '/plugins/mcpserver-plugin/lib/intellij.mcpserver.jar')

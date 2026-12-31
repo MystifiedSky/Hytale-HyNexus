@@ -135,9 +135,14 @@ final class ServerPanel {
             discover(false);
             return;
         }
-        com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveAllDocuments();
-        ProgramRunnerUtil.executeConfiguration(config,debugging?DefaultDebugExecutor.getDebugExecutorInstance():
-                DefaultRunExecutor.getRunExecutorInstance());
+        // Swing button callbacks can run without the write intent needed to save documents.
+        var selectedConfig=config;
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(() -> {
+            if (project.isDisposed()) return;
+            com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveAllDocuments();
+            ProgramRunnerUtil.executeConfiguration(selectedConfig,debugging?DefaultDebugExecutor.getDebugExecutorInstance():
+                    DefaultRunExecutor.getRunExecutorInstance());
+        });
     }
     private void inspect() {
         boolean folder=mode.getSelectedIndex()==0;

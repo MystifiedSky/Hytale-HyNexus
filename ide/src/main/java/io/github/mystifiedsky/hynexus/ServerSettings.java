@@ -219,8 +219,8 @@ public final class ServerSettings implements Configurable {
             folder.getDocument().addDocumentListener(listener);
         }
         void chooseFile(boolean directory) {
-            var descriptor=directory?com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.createSingleFolderDescriptor():
-                    com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.createSingleFileDescriptor();
+            var descriptor=directory?com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.singleDir():
+                    com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.singleFile();
             var root=project.getBasePath()==null?null:Path.of(project.getBasePath());
             var start=directory && root!=null?com.intellij.openapi.vfs.LocalFileSystem.getInstance().findFileByNioFile(root):null;
             var file=com.intellij.openapi.fileChooser.FileChooser.chooseFile(descriptor,project,start);

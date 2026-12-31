@@ -77,7 +77,7 @@ public final class ServerType extends ConfigurationTypeBase {
         @Override public RunProfileState getState(Executor executor, ExecutionEnvironment env) throws ExecutionException {
             Project project = getProject();
             if (project.getBasePath()==null) throw new ExecutionException("Open a Gradle project");
-            if (!com.intellij.ide.impl.TrustedProjects.isTrusted(project)) throw new ExecutionException("Trust the project before launching a server");
+            if (!com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project)) throw new ExecutionException("Trust the project before launching a server");
             var opts=options;
             Path base = Path.of(project.getBasePath());
             return new JavaCommandLineState(env) {
