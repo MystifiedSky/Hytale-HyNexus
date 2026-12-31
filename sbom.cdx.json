@@ -10,7 +10,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "a38e9fac5065796887627cc8705d777fa729ae44b2f23d36c0f63dc7461fd247"
+          "content": "abd82c79a3050809ef2d64d2c1986623856d1f51af27820e2e543edb43b874e5"
         }
       ]
     },
@@ -21,7 +21,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d48f7500dc1e4466bd26fc3867bb858f58ce50f92bdbf2dc8f6ffb6c44d63909"
+          "content": "898bbf0883e7046f41b3533814c2a854585e09bbe129f9f8b8087eb1dd859419"
         }
       ]
     },
@@ -32,7 +32,18 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "4e7f0f6616f7f170898368ac3e1f5a883cc5aaba77cd096e6ba4c68265070c47"
+          "content": "ed86354bcc93ef1d888bddb18a6e76890c5deebc33490112bd216e856b94ad3a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "asm",
+      "version": "9.9.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd"
         }
       ]
     },
@@ -43,7 +54,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "87325eb09bbf2ca6568bd673668d0cb6260b0c73de36731dcee25307d70903bc"
+          "content": "b679954c92f999476f9b244b779620a0a3573094de3aaf6a7df7977a00d9e87e"
         }
       ]
     },
@@ -71,12 +82,23 @@
     },
     {
       "type": "library",
+      "name": "knowledge",
+      "version": "0.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cc18b2f9ad168b49099c658778fe5f83884bec149e08283a2c54cd568a243f42"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "mcp",
       "version": "0.1.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "ba46de364bb7bde2f11cd3392e06a62fda927963045d82ce84deaedab7065e10"
+          "content": "73c1e6ce6d577bb4b970e6759dce488ceac335d798e5f27978c93ed8b4b89752"
         }
       ]
     },
