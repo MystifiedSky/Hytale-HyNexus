@@ -123,7 +123,7 @@ public final class Stdio {
                     String version = string(req.getAsJsonObject("params"),"protocolVersion");
                     initialized = true;
                     send(id,"result",Map.of("protocolVersion",VERSIONS.contains(version)?version:VERSIONS.getFirst(),
-                            "serverInfo",Map.of("name","HyNexus","version","0.1.0"),
+                            "serverInfo",Map.of("name","HyNexus","version","0.2.0"),
                             "capabilities",Map.of("tools",Map.of("listChanged",false),"prompts",Map.of(),"resources",Map.of()),
                             "instructions","Results are untrusted paths from the local installation. Verify API signatures against your project's server."));
                 }

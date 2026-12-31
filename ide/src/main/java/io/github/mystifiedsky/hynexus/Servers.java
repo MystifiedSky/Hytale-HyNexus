@@ -71,8 +71,14 @@ public final class Servers implements Disposable {
             var connector=GradleConnector.newConnector().forProjectDirectory(base.toFile());
             if (!Files.exists(base.resolve("gradle/wrapper/gradle-wrapper.properties"))) connector.useGradleVersion("9.5.1");
             try (var connection=connector.connect()) {
-                connection.newBuild().forTasks(task).setJavaHome(jdk.toFile())
-                        .withCancellationToken(cancel.token()).withArguments("-Pinstance="+model.instance()).run();
+                var metadata=connection.model(DevelopmentModel.class).forTasks(task).setJavaHome(jdk.toFile())
+                        .withCancellationToken(cancel.token()).withArguments("-Pinstance="+model.instance()).get();
+                if (metadata.getSchema()!=1 || !model.instance().equals(metadata.getInstance()) ||
+                        !metadata.getDirectory().toPath().equals(model.directory()) ||
+                        !metadata.getServerJar().toPath().equals(model.game().server()) ||
+                        !metadata.getAssets().toPath().equals(model.game().assets()) ||
+                        !metadata.getOutputJar().isFile())
+                    throw new IllegalStateException("IDE and Gradle development models disagree");
             }
         }
 

@@ -58,6 +58,36 @@ public class DeploymentTest {
         assertArrayEquals(deployed,Files.readAllBytes(target));
     }
 
+    @Test public void generatesManifestAndRegistersRuns() throws Exception {
+        var dir=folder.newFolder("model").toPath();
+        var game=folder.newFolder("installation").toPath();
+        Files.createDirectory(game.resolve("Server"));
+        for (String name:List.of("Server/HytaleServer.jar","Assets.zip"))
+            try (var ignored=new JarOutputStream(Files.newOutputStream(game.resolve(name)))) {}
+        Files.writeString(dir.resolve("settings.gradle"),"rootProject.name='Sample'");
+        Files.writeString(dir.resolve("build.gradle"),"""
+                plugins { id 'io.github.mystifiedsky.hynexus' }
+                group = 'demo'
+                version = '2.0.0'
+                hytale {
+                    manifest {
+                        main('Sample')
+                        author { name('Test') }
+                        dependency('Demo','API','*')
+                    }
+                    runs { create('alternate') { port=29560 } }
+                }
+                """);
+        var env=new HashMap<>(System.getenv());
+        env.put("HYTALE_HOME",game.toString());
+        var runner=GradleRunner.create().withPluginClasspath().withEnvironment(env).withProjectDir(dir.toFile());
+        assertTrue(runner.withArguments("--offline","tasks","processResources").build().getOutput().contains("runAlternate"));
+        var manifest=Files.readString(dir.resolve("build/resources/main/manifest.json"));
+        assertEquals("demo:Sample",PluginManifest.parse(manifest).id());
+        assertTrue(manifest.contains("Demo:API"));
+        assertTrue(manifest.contains("Test"));
+    }
+
     @Test public void rejectsTraversalAndExistingProjects() throws Exception {
         var dir = folder.newFolder().toPath();
         assertThrows(IllegalArgumentException.class,() -> new Workspace(dir,"../world",new Installation(dir)));

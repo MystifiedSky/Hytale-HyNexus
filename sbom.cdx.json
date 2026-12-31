@@ -6,7 +6,7 @@
     {
       "type": "library",
       "name": "agent",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "hashes": [
         {
           "alg": "SHA-256",
@@ -17,22 +17,22 @@
     {
       "type": "library",
       "name": "ide",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "898bbf0883e7046f41b3533814c2a854585e09bbe129f9f8b8087eb1dd859419"
+          "content": "a8abec33d6ed55efe79bdd0b198484601e644e52619b7591cdc53e558c8363d4"
         }
       ]
     },
     {
       "type": "library",
       "name": "gradle-plugin",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "ed86354bcc93ef1d888bddb18a6e76890c5deebc33490112bd216e856b94ad3a"
+          "content": "bd9e15aab723d318637c4aa9d97383c4f622ced44c759f2f3e77dbc8a0486bc8"
         }
       ]
     },
@@ -50,11 +50,11 @@
     {
       "type": "library",
       "name": "core",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b679954c92f999476f9b244b779620a0a3573094de3aaf6a7df7977a00d9e87e"
+          "content": "e2c7e192d748560b873242c7aa3e6ed411e8402d9244ed622644e288ab6b33a9"
         }
       ]
     },
@@ -83,7 +83,7 @@
     {
       "type": "library",
       "name": "knowledge",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "hashes": [
         {
           "alg": "SHA-256",
@@ -94,11 +94,11 @@
     {
       "type": "library",
       "name": "mcp",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "73c1e6ce6d577bb4b970e6759dce488ceac335d798e5f27978c93ed8b4b89752"
+          "content": "8ac228083b529ed3769adabbc5a81757439a25a829168b7d1b97aeafeda66b51"
         }
       ]
     },

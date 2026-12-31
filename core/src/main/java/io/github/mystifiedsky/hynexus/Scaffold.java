@@ -60,7 +60,7 @@ public final class Scaffold {
                 """.formatted(name));
         Files.writeString(root.resolve("build.gradle"),"""
                 plugins {
-                    id 'io.github.mystifiedsky.hynexus' version '0.1.0'
+                    id 'io.github.mystifiedsky.hynexus' version '0.2.0'
                     %s
                 }
                 repositories { mavenCentral() }

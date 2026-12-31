@@ -1,3 +1,6 @@
+licenses/** text eol=lf
+LICENSE text eol=lf
+THIRD_PARTY_NOTICES.md text eol=lf
 gradlew text eol=lf
 gradlew.bat text eol=crlf
 gradle/wrapper/*.properties text eol=lf

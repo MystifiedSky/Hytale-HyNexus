@@ -17,12 +17,12 @@ def validate(z):
             data=z.read(name)
             assert hashlib.sha256(data).hexdigest() in known,name
             with ZipFile(io.BytesIO(data)) as nested: validate(nested)
-for path in [Path('ide/build/distributions/HyNexus.zip'),Path('mcp/build/distributions/mcp-0.1.0.zip'),
-             Path('core/build/distributions/core-0.1.0.zip'),Path('build/HyNexus-source.zip')]:
+for path in [Path('ide/build/distributions/HyNexus.zip'),Path('mcp/build/distributions/mcp-0.2.0.zip'),
+             Path('core/build/distributions/core-0.2.0.zip'),Path('build/HyNexus-source.zip')]:
     with ZipFile(path) as archive:
         validate(archive)
         if path.name=='HyNexus.zip':
             assert sorted(n for n in archive.namelist() if n.endswith('.jar') and '/tooling/' not in n)==[
-                'HyNexus/lib/asm-9.9.1.jar','HyNexus/lib/core-0.1.0.jar','HyNexus/lib/ide-0.1.0.jar',
-                'HyNexus/lib/knowledge-0.1.0.jar','HyNexus/runtime/agent-0.1.0.jar']
+                'HyNexus/lib/asm-9.9.1.jar','HyNexus/lib/core-0.2.0.jar','HyNexus/lib/ide-0.2.0.jar',
+                'HyNexus/lib/knowledge-0.2.0.jar','HyNexus/runtime/agent-0.2.0.jar']
     print(path,'OK')

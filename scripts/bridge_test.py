@@ -49,7 +49,7 @@ def reload_plugin():
 (root/'.sandbox').mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=root/'.sandbox') as temp:
     project=Path(temp)/'Beacon'
-    subprocess.run(['java','-cp',root/'core/build/libs/core-0.1.0.jar',
+    subprocess.run(['java','-cp',root/'core/build/libs/core-0.2.0.jar',
                     'io.github.mystifiedsky.hynexus.Scaffold',project,'Beacon'],check=True)
     source=project/'src/main/java/dev/example/Beacon.java'
     code=source.read_text().replace('getLogger().atInfo().log("Beacon initialized");','''
@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory(dir=root/'.sandbox') as temp:
     source.write_text(code)
     build('deployHytale')
     work=project/'.hynexus/servers/local'
-    agent=root/'agent/build/libs/agent-0.1.0.jar'
+    agent=root/'agent/build/libs/agent-0.2.0.jar'
     process=subprocess.Popen(['java','-Xmx3G',f'-javaagent:{agent}=ide','-jar',home/'Server/HytaleServer.jar',
         '--bind','127.0.0.1:29556','--assets',home/'Assets.zip','--disable-sentry','--auth-mode','offline'],
         env=dict(env,HYNEXUS_SESSION=token),cwd=work,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

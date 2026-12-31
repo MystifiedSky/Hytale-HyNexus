@@ -1,7 +1,7 @@
 subprojects {
     apply plugin: 'java-library'
     group = 'io.github.mystifiedsky.hynexus'
-    version = '0.1.0'
+    version = '0.2.0'
     repositories { mavenCentral() }
     tasks.withType(JavaCompile).configureEach {
         options.release = 21
@@ -23,6 +23,7 @@ project(':agent') {
 }
 project(':gradle-plugin') {
     apply plugin: 'java-gradle-plugin'
+    dependencies { compileOnly localGroovy() }
     processResources {
         from(project(':agent').tasks.named('jar')) { rename { 'hynexus-agent.jar' } }
     }
@@ -36,7 +37,7 @@ project(':gradle-plugin') {
     }
 }
 // A private file repository, never a publishing service. Gradle writes the plugin marker and POMs.
-def localRepo = layout.buildDirectory.dir('bootstrap-repository')
+def localRepo = layout.buildDirectory.dir('bootstrap-repository/' + project(':core').version)
 configure([project(':core'),project(':gradle-plugin')]) {
     apply plugin: 'maven-publish'
     publishing.repositories.maven {
@@ -85,6 +86,8 @@ if (findProject(':ide')) project(':ide') {
     }
     tasks.register('buildPlugin', Zip) {
         archiveFileName = 'HyNexus.zip'
+        into('HyNexus') { from rootProject.files('LICENSE','THIRD_PARTY_NOTICES.md') }
+        into('HyNexus/licenses') { from rootProject.file('licenses') }
         into('HyNexus/tooling') { from bundle }
         into('HyNexus/runtime') { from project(':agent').tasks.named('jar') }
         into('HyNexus/lib') {
@@ -95,4 +98,9 @@ if (findProject(':ide')) project(':ide') {
     assemble.dependsOn buildPlugin
 }
 
-
+configure([project(':core'), project(':mcp')]) {
+    distributions.main.contents {
+        from rootProject.files('LICENSE','THIRD_PARTY_NOTICES.md')
+        into('licenses') { from rootProject.file('licenses') }
+    }
+}
