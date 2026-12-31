@@ -1,10 +1,10 @@
 <idea-plugin>
   <id>io.github.mystifiedsky.hynexus</id>
-  <name>Hytale HyNexus</name>
-  <vendor>MystifiedSky</vendor>
-  <version>0.2.0</version>
+  <name>HyNexus</name>
+  <vendor url="https://github.com/MystifiedSky/Hytale-HyNexus">MystifiedSky</vendor>
+  <version>${pluginVersion}</version>
   <idea-version since-build="263" until-build="263.*"/>
-  <description>One plugin. Endless possibilities. Browse local Hytale game assets and server API classes, and scaffold Java and Kotlin plugins for Gradle. Unofficial community project.</description>
+  <description>HyNexus helps you develop Hytale server plugins in Java and Kotlin. Create Gradle projects, browse assets and server API classes from your local game installation, and run or debug a local server from the IDE. This unofficial community preview requires JDK 25 and a local Hytale installation. Game files are not included.</description>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.java</depends>
   <depends>org.jetbrains.plugins.gradle</depends>

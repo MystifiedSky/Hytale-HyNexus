@@ -94,7 +94,7 @@ public final class ServerType extends ConfigurationTypeBase {
                         var params = new JavaParameters();
                         params.setJdk(sdk);
                         var plugin=Path.of(com.intellij.util.PathUtil.getJarPathForClass(ServerType.class)).getParent().getParent();
-                        var agent=plugin.resolve("runtime/agent-0.2.0.jar");
+                        var agent=plugin.resolve("runtime/agent-"+HyNexusVersion.VALUE+".jar");
                         if (!Files.isRegularFile(agent)) throw new ExecutionException("Missing HyNexus runtime agent. Reinstall the plugin ZIP.");
                         params.getVMParametersList().add("-javaagent:"+agent+"=ide");
                         params.addEnv("HYNEXUS_SESSION",key);

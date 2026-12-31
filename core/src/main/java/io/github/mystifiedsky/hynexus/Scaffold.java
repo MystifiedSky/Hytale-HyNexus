@@ -60,14 +60,14 @@ public final class Scaffold {
                 """.formatted(name));
         Files.writeString(root.resolve("build.gradle"),"""
                 plugins {
-                    id 'io.github.mystifiedsky.hynexus' version '0.2.0'
+                    id 'io.github.mystifiedsky.hynexus' version '%s'
                     %s
                 }
                 repositories { mavenCentral() }
                 group = 'dev.example'
                 version = '1.0.0'
                 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
-                """.formatted(kotlin ? "id 'org.jetbrains.kotlin.jvm' version '2.3.20'" : ""));
+                """.formatted(HyNexusVersion.VALUE, kotlin ? "id 'org.jetbrains.kotlin.jvm' version '2.3.20'" : ""));
         if (kotlin) {
             Files.writeString(root.resolve("build.gradle"),"""
                     jar {

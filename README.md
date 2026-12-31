@@ -4,6 +4,15 @@
 
 An unofficial community toolkit for Hytale plugin authors. This 0.2.0 development build creates Java and Kotlin projects, compiles against your local server, deploys to isolated folders, runs and debugs from IntelliJ, and searches installed archives. It also supports local server snapshots, method reload, structured asset editing and MCP. See the [0.2.0 acceptance report](docs/report.md) for the scope of this preview. See [test evidence](docs/test-results.md) and [remaining work](docs/known-limitations.md).
 
+## Release a version
+
+1. Merge the changes you want into `main`. Open [Release HyNexus](https://github.com/MystifiedSky/Hytale-HyNexus/actions/workflows/release.yml) and click **Run workflow**.
+2. Select `main` and enter an unused version such as `0.2.0` without a leading `v`. Check **Build and test only** for a rehearsal. The runner checks out the latest `main` when the job starts and records the commit in the run summary.
+3. A successful normal run creates a public [GitHub release](https://github.com/MystifiedSky/Hytale-HyNexus/releases) at that commit with a `vX.Y.Z` tag, generated notes, the plugin ZIP and its SHA-256 checksum. Dry runs only upload a workflow artifact.
+4. Upload **HyNexus-X.Y.Z.zip** from the release assets to [JetBrains Marketplace](https://plugins.jetbrains.com/). The GitHub source archives and the outer Actions artifact ZIP are unsuitable for installation. Marketplace submission stays manual.
+
+To reproduce a release from its tag, set `IDEA_HOME` as below and run `./gradlew "-PreleaseVersion=X.Y.Z" build :ide:buildPlugin` with the tag's numeric version. The local output is `ide/build/distributions/HyNexus.zip`. The workflow uses GitHub's built-in token and requires write access to repository contents.
+
 ## Quick start on Windows
 
 Use JDK 25. Set IDEA_HOME to the IntelliJ 2026.3 installation containing product-info.json. Set HYTALE_HOME to your authorized game folder containing Server/HytaleServer.jar and Assets.zip if auto-discovery fails. Run in PowerShell at the checkout root.
