@@ -4,13 +4,13 @@ HyNexus adds **HyNexus Server** to IntelliJ's Run configurations when a trusted 
 
 ## Existing project server
 
-Open **Settings > Tools > HyNexus Server** to configure the selected HyNexus server. For a custom project-relative directory, choose **Project server** and supply the directory containing both files. Select a JDK 25 project SDK or enter an absolute path to its Java executable. Set the UDP port, initial and maximum heap (0 uses JVM defaults), authentication, operator commands, early plugins, automatic world backups, console preferences and optional arguments here. Each configuration has its own settings. The quick authentication selector applies to the next launch.
+Open **Settings > Tools > HyNexus Server** to configure the selected HyNexus server. For a custom project-relative directory, choose **Project server** and supply the directory containing both files. The Server tab shows the detected Java executable and checks for both server files. Use Browse to choose a specific JDK or Auto to return to automatic discovery. HyNexus checks the project SDK, JAVA_HOME, IntelliJ SDKs, PATH and common installation folders for a full JDK 25 or newer. A manual override always takes priority. Set the UDP port, initial and maximum heap (0 uses JVM defaults), authentication, operator commands, early plugins, automatic world backups, console preferences and optional arguments here. Each configuration has its own settings. The quick authentication selector applies to the next launch.
 
 Project servers default to authenticated access on 127.0.0.1 port 5520. Settings from other plugins are not imported. Stop other processes using that folder before starting. Back up your world before testing. A mod backup only covers the previous mod JAR.
 
 ### Build and install on launch
 
-**Build and install the current mod** is on by default for project servers, including existing configurations. Both Run and Debug ask Gradle for the current output before launching. Use a trusted build with no separate copy-to-server hooks.
+**Deployment > Build and install before Run and Debug** is on by default for project servers, including existing configurations. Both Run and Debug ask Gradle for the current output before launching. Use a trusted build with no separate copy-to-server hooks.
 
 * Leave the archive task on `auto` to use the root `shadowJar` task when present or `jar` otherwise. For multi-module builds enter an exact task such as `:plugin:shadowJar`. Use an archive task, not a copy task such as `deployToServer`.
 * Set **Required mod ID** to the exact `Group:Name` from the mod manifest to guard against choosing the wrong module. Leaving it blank uses the built manifest.

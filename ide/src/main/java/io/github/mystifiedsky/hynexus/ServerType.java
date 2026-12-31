@@ -68,7 +68,7 @@ public final class ServerType extends ConfigurationTypeBase {
         }
         @Override public SettingsEditor<Config> getConfigurationEditor() {
             return new SettingsEditor<>() {
-                final ServerSettings.Form form=new ServerSettings.Form();
+                final ServerSettings.Form form=new ServerSettings.Form(getProject());
                 protected void resetEditorFrom(Config c) { form.reset(c); }
                 protected void applyEditorTo(Config c) throws ConfigurationException { form.apply(c); }
                 protected JComponent createEditor() { return form.scroll(); }
@@ -85,15 +85,11 @@ public final class ServerType extends ConfigurationTypeBase {
                 private Workspace workspace;
                 @Override protected boolean isReadActionRequired() { return false; }
                 @Override protected JavaParameters createJavaParameters() throws ExecutionException {
-                    var sdk = ReadAction.computeBlocking(() -> ProjectRootManager.getInstance(project).getProjectSdk());
-                    if (!opts.javaPath.isBlank()) {
-                        Path exe=Path.of(opts.javaPath);
-                        if (!Files.isRegularFile(exe) || !exe.getFileName().toString().matches("(?i)java([.]exe)?")
-                                || !exe.getParent().getFileName().toString().equalsIgnoreCase("bin"))
-                            throw new ExecutionException("Choose a JDK 25 bin/java executable");
-                        sdk=com.intellij.openapi.projectRoots.JavaSdk.getInstance().createJdk("HyNexus JDK",exe.getParent().getParent().toString(),false);
-                    }
-                    if (sdk == null) throw new ExecutionException("Select a Java 25 project SDK");
+                    var detected=ServerJava.resolve(project,opts.javaPath);
+                    if (detected==null) throw new ExecutionException("Choose a full JDK 25 or newer in Settings > Tools > HyNexus Server.");
+                    var sdk=ReadAction.computeBlocking(() -> ProjectRootManager.getInstance(project).getProjectSdk());
+                    if (sdk==null || !detected.home().toString().equals(sdk.getHomePath()))
+                        sdk=com.intellij.openapi.projectRoots.JavaSdk.getInstance().createJdk("HyNexus JDK",detected.home().toString(),false);
                     try {
                         Path directory, jar;
                         java.util.List<String> args;

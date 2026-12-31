@@ -35,7 +35,7 @@ public final class ServerSettings implements Configurable {
     }
     @Override public String getDisplayName() { return "HyNexus Server"; }
     @Override public JComponent createComponent() {
-        form=new Form();
+        form=new Form(project);
         form.section("Editor");
         form.row("",ui);
         return form.scroll();
@@ -70,7 +70,7 @@ public final class ServerSettings implements Configurable {
         String auth(boolean project) { return auth.equals("default")?(project?"authenticated":"offline"):auth; }
     }
     static final class Form {
-        final JPanel body=new JPanel(new GridBagLayout());
+        JPanel body;
         final JComboBox<String> mode=new JComboBox<>(new String[]{"Project server","HyNexus workspace"});
         final JComboBox<String> auth=new JComboBox<>(new String[]{"Default for server location","Authenticated","Offline"});
         final JBTextField folder=new JBTextField(),javaPath=new JBTextField(),instance=new JBTextField(),
@@ -82,88 +82,256 @@ public final class ServerSettings implements Configurable {
                 op=new JCheckBox("Allow operator commands"),early=new JCheckBox("Accept early plugins"),
                 backup=new JCheckBox("Enable automatic world backups"),
                 follow=new JCheckBox("Auto-scroll to the latest output"),timestamps=new JCheckBox("Show timestamps");
+        final Project project;
+        final JTabbedPane tabs=new JTabbedPane();
+        final JLabel javaStatus=note("Checking Java..."),serverStatus=note("Checking server files...");
+        final JLabel address=note(""),authHelp=note("");
+        final JButton auto=new JButton("Auto"),browse=new JButton("Browse...");
+        final java.util.List<Component> projectRows=new java.util.ArrayList<>(),workspaceRows=new java.util.ArrayList<>();
+        final java.util.List<Component> deployRows=new java.util.ArrayList<>();
+        final Timer delay=new Timer(280,e -> validatePaths());
+        boolean filling;
+        String automatic="";
+        int revision;
         int index;
+
         static JSpinner number(int v,int lo,int hi) {
             var spinner=new JSpinner(new SpinnerNumberModel(v,lo,hi,1));
             spinner.setEditor(new JSpinner.NumberEditor(spinner,"#"));
+            spinner.setPreferredSize(JBUI.size(100,28));
             return spinner;
         }
-        Form() {
-            body.setBorder(JBUI.Borders.empty(4,12,16,16));
-            section("Server paths");
-            row("Location",mode);row("Server directory",folder);row("Workspace instance",instance);
-            javaPath.getEmptyText().setText("Project SDK or absolute path to bin/java");
-            row("Java executable",javaPath);
-            section("Mod deployment");
-            row("",deploy); row("Gradle archive task",task);
-            hint("auto prefers shadowJar, then jar. Example: :mod:jar");
-            expected.getEmptyText().setText("Optional Group:Name from manifest.json");
-            row("Required mod ID",expected);row("",backupMod);
-            hint("Workspaces always run deployHytale.");
-            section("Memory and network");
-            row("Initial heap (GB)",min);row("Maximum heap (GB)",max);
-            hint("0 uses the JVM default. Servers listen on 127.0.0.1 only.");
-            row("UDP port",port);row("Authentication",auth);row("",op);row("",early);
-            section("Backups");row("",backup);row("Interval (minutes)",frequency);
-            section("Advanced");row("JVM arguments",vm);row("Server arguments",args);
-            section("Console");row("Maximum lines",lines);row("",follow);row("",timestamps);
+        static JLabel note(String text) {
+            var label=new JBLabel(text);
+            label.setForeground(com.intellij.util.ui.UIUtil.getContextHelpForeground());
+            label.setFont(com.intellij.util.ui.UIUtil.getLabelFont(com.intellij.util.ui.UIUtil.FontSize.SMALL));
+            return label;
+        }
+        static JPanel inline(JComponent... fields) {
+            var box=new JPanel(new FlowLayout(FlowLayout.LEADING,0,0));
+            for (var field:fields) {
+                if (box.getComponentCount()>0) box.add(Box.createHorizontalStrut(JBUI.scale(8)));
+                box.add(field);
+            }
+            return box;
+        }
+        static JPanel withActions(JComponent field,JComponent... buttons) {
+            var box=new JPanel(new BorderLayout(JBUI.scale(5),0));
+            box.add(field);
+            box.add(inline(buttons),BorderLayout.EAST);
+            return box;
+        }
+        void tab(String title) {
+            body=new JPanel(new GridBagLayout());
+            body.setBorder(JBUI.Borders.empty(0,8,18,14));
+            var wrap=new JPanel(new BorderLayout());
+            wrap.add(body,BorderLayout.NORTH);
+            var scroll=new JBScrollPane(wrap);
+            scroll.setBorder(null);
+            scroll.getVerticalScrollBar().setUnitIncrement(JBUI.scale(14));
+            tabs.addTab(title,scroll);
+            index=0;
+        }
+        Form(Project project) {
+            this.project=project;
+            delay.setRepeats(false);
+            tab("Server");
+            section("Environment");
+            row("Location",inline(mode));
+            var choose=new JButton("Browse...");
+            choose.addActionListener(e -> chooseFile(true));
+            group(projectRows,() -> {
+                row("Server directory",withActions(folder,choose));
+                row("",serverStatus);
+            });
+            group(workspaceRows,() -> {
+                row("Workspace",instance);
+                hint("Named instances live under .hynexus/servers.");
+            });
+            javaPath.getEmptyText().setText("Detect a JDK or select bin/java");
+            row("Java executable",withActions(javaPath,browse,auto));
+            row("",javaStatus);
+            auto.setToolTipText("Clear the manual override and detect Java again");
+            auto.addActionListener(e -> { automatic=""; javaPath.setText(""); validatePaths(); });
+            browse.addActionListener(e -> chooseFile(false));
+            section("Memory");
+            row("Initial heap",inline(min,note("GB   /   -Xms")));
+            row("Maximum heap",inline(max,note("GB   /   -Xmx")));
+            hint("Use 0 to let Java choose the heap size.");
+            section("Network and permissions");
+            port.addChangeListener(e -> updateAddress());
+            var copy=new JButton("Copy address");
+            copy.addActionListener(e -> {
+                com.intellij.openapi.ide.CopyPasteManager.getInstance().setContents(
+                    new java.awt.datatransfer.StringSelection("127.0.0.1:"+port.getValue()));
+                copy.setText("Copied");
+                Timer reset=new Timer(1300,x -> copy.setText("Copy address"));
+                reset.setRepeats(false);
+                reset.start();
+            });
+            row("UDP port",inline(port,address,copy));
+            row("Authentication",inline(auth));
+            row("",authHelp);
+            row("",op);row("",early);
+            hint("Only enable early plugins from sources you trust.");
+            tab("Deployment");
+            section("Mod installation");
+            group(workspaceRows,() -> hint("HyNexus workspaces build and install with deployHytale."));
+            group(projectRows,() -> {
+                row("",deploy);
+                hint("A failed build stops the launch and keeps the installed mod.");
+                group(deployRows,() -> {
+                    row("Archive task",task);
+                    hint("Auto prefers shadowJar, then jar. For a module, use :mod:jar.");
+                    expected.getEmptyText().setText("Optional Group:Name from manifest.json");
+                    row("Required mod ID",expected);
+                    hint("Only install an archive whose manifest matches this ID.");
+                    row("",backupMod);
+                    hint("One previous copy is kept in .hynexus-mod-backups.");
+                });
+            });
+            section("World backups");
+            row("",backup);
+            row("Backup interval",inline(frequency,note("minutes")));
+            tab("Advanced");
+            section("Launch arguments");
+            vm.getEmptyText().setText("Optional JVM flags");
+            args.getEmptyText().setText("Optional Hytale server flags");
+            row("JVM arguments",vm);
+            hint("Passed to Java before the server JAR.");
+            row("Server arguments",args);
+            hint("Configure the port and authentication on the Server tab.");
+            section("Console");
+            row("History",inline(lines,note("lines")));
+            row("",follow);row("",timestamps);
             mode.addActionListener(e -> update());
             deploy.addActionListener(e -> update());
             backup.addActionListener(e -> update());
+            auth.addActionListener(e -> update());
+            var listener=new com.intellij.ui.DocumentAdapter() {
+                @Override protected void textChanged(javax.swing.event.DocumentEvent event) {
+                    if (filling) return;
+                    revision++;
+                    delay.restart();
+                }
+            };
+            javaPath.getDocument().addDocumentListener(listener);
+            folder.getDocument().addDocumentListener(listener);
+        }
+        void chooseFile(boolean directory) {
+            var descriptor=directory?com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.createSingleFolderDescriptor():
+                    com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.createSingleFileDescriptor();
+            var root=project.getBasePath()==null?null:Path.of(project.getBasePath());
+            var start=directory && root!=null?com.intellij.openapi.vfs.LocalFileSystem.getInstance().findFileByNioFile(root):null;
+            var file=com.intellij.openapi.fileChooser.FileChooser.chooseFile(descriptor,project,start);
+            if (file==null) return;
+            Path path=file.toNioPath();
+            if (!directory) { javaPath.setText(path.toString());return; }
+            if (root==null || !path.startsWith(root) || path.equals(root)) {
+                com.intellij.openapi.ui.Messages.showErrorDialog(project,"Choose a directory inside this project.","Server Directory");
+                return;
+            }
+            folder.setText(root.relativize(path).toString());
+        }
+        String manual() {
+            String text=javaPath.getText().strip();
+            return text.equals(automatic)?"":text;
+        }
+        void validatePaths() {
+            delay.stop();
+            int id=++revision;
+            String override=manual(),dir=folder.getText().strip(),root=project.getBasePath();
+            javaStatus.setText("Checking Java...");
+            var app=com.intellij.openapi.application.ApplicationManager.getApplication();
+            app.executeOnPooledThread(() -> {
+                if (project.isDisposed()) return;
+                var match=ServerJava.resolve(project,override);
+                boolean ready=false;
+                try { if (root!=null) ready=ServerType.Config.hasServer(ModInstaller.directory(Path.of(root),dir)); }
+                catch (java.io.IOException | IllegalArgumentException ignored) { }
+                boolean found=ready;
+                SwingUtilities.invokeLater(() -> {
+                    if (project.isDisposed() || id!=revision) return;
+                    if (override.isEmpty()) {
+                        filling=true;
+                        automatic=match==null?"":match.executable().toString();
+                        if (!automatic.equals(javaPath.getText())) javaPath.setText(automatic);
+                        javaPath.setToolTipText(automatic);
+                        filling=false;
+                    }
+                    setStatus(javaStatus,match!=null,match==null?"Select a full JDK 25 or newer.":
+                            "Java "+match.version()+"  /  "+match.source());
+                    setStatus(serverStatus,found,found?"HytaleServer.jar and Assets.zip found":
+                            "Choose a project folder with HytaleServer.jar and Assets.zip.");
+                    auto.setEnabled(!override.isEmpty() || match==null);
+                });
+            });
+        }
+        void setStatus(JLabel label,boolean ok,String message) {
+            label.setText(message);
+            label.setIcon(ok?com.intellij.icons.AllIcons.General.InspectionsOK:com.intellij.icons.AllIcons.General.Warning);
+        }
+        void updateAddress() { address.setText("127.0.0.1:"+port.getValue()); }
+        void group(java.util.List<Component> rows,Runnable add) {
+            int first=body.getComponentCount();
+            add.run();
+            for (int i=first;i<body.getComponentCount();i++) rows.add(body.getComponent(i));
         }
         void update() {
-            boolean project=mode.getSelectedIndex()==0;
-            folder.setEnabled(project);instance.setEnabled(!project);deploy.setEnabled(project);
-            for (var field:new JComponent[]{task,expected,backupMod}) field.setEnabled(project && deploy.isSelected());
+            boolean folderMode=mode.getSelectedIndex()==0;
+            projectRows.forEach(c -> c.setVisible(folderMode));
+            workspaceRows.forEach(c -> c.setVisible(!folderMode));
+            deployRows.forEach(c -> c.setVisible(folderMode && deploy.isSelected()));
             frequency.setEnabled(backup.isSelected());
+            boolean online=auth.getSelectedIndex()==1 || (auth.getSelectedIndex()==0 && folderMode);
+            authHelp.setText(online?"Authenticated connections require a Hytale account.":"Offline access is for local testing only.");
+            updateAddress();
+            tabs.revalidate();
+            tabs.repaint();
         }
         GridBagConstraints cell(int x) {
             var g=new GridBagConstraints();
             g.gridx=x;g.gridy=index;g.weightx=x;g.fill=GridBagConstraints.HORIZONTAL;
-            g.insets=JBUI.insets(3,0,3,10);
+            g.insets=JBUI.insets(4,0,4,10);
             return g;
         }
         void section(String title) {
-            var g=cell(0);g.gridwidth=2;g.insets=JBUI.insets(14,0,5,0);
+            var g=cell(0);g.gridwidth=2;g.insets=JBUI.insets(index==0?12:20,0,8,0);
             body.add(new com.intellij.ui.TitledSeparator(title),g);index++;
         }
         void row(String title,JComponent field) {
-            var label=new JLabel(title);
+            var label=new JLabel(title.isEmpty()?"":title+":");
             label.setLabelFor(field);
-            body.add(label,cell(0));body.add(field,cell(1));index++;
+            var left=cell(0);
+            left.insets=JBUI.insets(3,16,3,12);
+            body.add(label,left);
+            var right=cell(1);
+            if (field instanceof JLabel) right.insets=JBUI.insets(0,3,5,0);
+            body.add(field,right);
+            index++;
         }
-        void hint(String text) {
-            var label=new JBLabel(text);
-            label.setForeground(com.intellij.util.ui.UIUtil.getContextHelpForeground());
-            row("",label);
-        }
+        void hint(String text) { row("",note(text)); }
         JComponent scroll() {
-            var wrap=new JPanel(new BorderLayout());
-            wrap.add(body,BorderLayout.NORTH);
-            var scroll=new JBScrollPane(wrap);
-            scroll.setPreferredSize(JBUI.size(510,430));
-            scroll.setBorder(null);
-            return scroll;
+            tabs.setPreferredSize(JBUI.size(510,430));
+            return tabs;
         }
         String snapshot() {
-            var values=new java.util.ArrayList<Object>();
-            for (Component c:body.getComponents()) {
-                if (c instanceof JTextField t) values.add(t.getText());
-                if (c instanceof JCheckBox b) values.add(b.isSelected());
-                if (c instanceof JSpinner n) values.add(n.getValue());
-                if (c instanceof JComboBox<?> m) values.add(m.getSelectedIndex());
-            }
-            return values.toString();
+            return java.util.List.of(mode.getSelectedIndex(),folder.getText(),instance.getText(),manual(),
+                    min.getValue(),max.getValue(),port.getValue(),auth.getSelectedIndex(),op.isSelected(),early.isSelected(),
+                    deploy.isSelected(),task.getText(),expected.getText(),backupMod.isSelected(),backup.isSelected(),
+                    frequency.getValue(),vm.getText(),args.getText(),lines.getValue(),follow.isSelected(),timestamps.isSelected()).toString();
         }
         void reset(ServerType.Config c) {
             var o=c.options;
             mode.setSelectedIndex(c.projectFolder?0:1);instance.setText(c.instance);folder.setText(o.folder);
+            automatic="";
             javaPath.setText(o.javaPath);min.setValue(o.min);max.setValue(c.heap);port.setValue(c.port);
             auth.setSelectedIndex(o.auth.equals("default")?0:o.auth.equals("authenticated")?1:2);
             deploy.setSelected(o.deploy);task.setText(o.task);expected.setText(o.expected);backupMod.setSelected(o.backupMod);
             op.setSelected(o.op);early.setSelected(o.early);backup.setSelected(o.backup);frequency.setValue(o.frequency);
             vm.setText(o.vm);args.setText(o.args);lines.setValue(o.lines);follow.setSelected(o.follow);timestamps.setSelected(o.timestamps);
             update();
+            validatePaths();
         }
         void apply(ServerType.Config c) throws ConfigurationException {
             try {
@@ -173,7 +341,7 @@ public final class ServerSettings implements Configurable {
             o.min=(int)min.getValue();
             if ((int)max.getValue()!=0 && o.min>(int)max.getValue()) throw new ConfigurationException("Initial heap exceeds maximum");
             if (!instance.getText().matches("[a-zA-Z][a-zA-Z0-9_-]{0,39}")) throw new ConfigurationException("Invalid workspace name");
-            o.folder=folder.getText().strip();o.javaPath=javaPath.getText().strip();
+            o.folder=folder.getText().strip();o.javaPath=manual();
             try {
                 if (o.folder.isBlank() || Path.of(o.folder).isAbsolute() || Path.of(o.folder).normalize().startsWith(".."))
                     throw new ConfigurationException("Use a project-relative server directory");

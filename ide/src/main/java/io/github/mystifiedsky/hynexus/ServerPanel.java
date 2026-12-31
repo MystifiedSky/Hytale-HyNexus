@@ -3,7 +3,7 @@ package io.github.mystifiedsky.hynexus;
 import com.intellij.openapi.project.Project;
 import com.intellij.execution.*;
 import com.intellij.execution.executors.*;
-import com.intellij.openapi.roots.ProjectRootManager;
+
 import com.intellij.ui.JBColor;
 import com.intellij.util.ui.JBUI;
 import com.intellij.icons.AllIcons;
@@ -40,6 +40,28 @@ final class ServerPanel {
     private final JCheckBox follow=new JCheckBox("Auto-scroll",true);
     private final Project project;
     private boolean existing;
+    private JdkFinder detected;
+    private String inspectedJava;
+    private boolean scanning;
+    private int scanId;
+    private void detectJava(String path) {
+        if (path.equals(inspectedJava)) return;
+        inspectedJava=path;
+        scanning=true;
+        detected=null;
+        int id=++scanId;
+        var app=com.intellij.openapi.application.ApplicationManager.getApplication();
+        app.executeOnPooledThread(() -> {
+            if (project.isDisposed()) return;
+            var jdk=ServerJava.resolve(project,path);
+            app.invokeLater(() -> {
+                if (project.isDisposed() || id!=scanId) return;
+                detected=jdk;
+                scanning=false;
+                refresh(true);
+            });
+        });
+    }
     private Servers.Session displayed;
     private String inspectedFolder="";
     private final JLabel memory=new JLabel(),deployment=new JLabel();
@@ -108,6 +130,7 @@ final class ServerPanel {
         manager.setSelectedConfiguration(config);
         if (edit) {
             com.intellij.openapi.options.ShowSettingsUtil.getInstance().showSettingsDialog(project,ServerSettings.class);
+            inspectedJava=null;
             mode.setSelectedIndex(((ServerType.Config)config.getConfiguration()).projectFolder?0:1);
             discover(false);
             return;
@@ -118,17 +141,18 @@ final class ServerPanel {
     }
     private void inspect() {
         boolean folder=mode.getSelectedIndex()==0;
-        var sdk=ProjectRootManager.getInstance(project).getProjectSdk();
+
         var settings=settings();
         var config=settings==null?null:(ServerType.Config)settings.getConfiguration();
         var o=config==null?new ServerSettings.Options():config.options;
         int port=config==null?5520:config.port;
         int heap=config==null?0:config.heap;
-        sdkName.setText(!o.javaPath.isEmpty()?"Custom JDK":sdk==null?"Select JDK 25":sdk.getName());
-        sdkName.setToolTipText(o.javaPath.isEmpty() && sdk!=null?sdk.getHomePath():o.javaPath);
+        detectJava(o.javaPath);
+        sdkName.setText(scanning?"Detecting...":detected==null?"Choose JDK 25+":detected.version()+" ("+detected.source()+")");
+        sdkName.setToolTipText(detected==null?"Open Settings to select a JDK":detected.executable().toString());
         files.setText(folder?(existing?o.folder+"/  -  Ready":"Missing JAR or Assets.zip"):"Gradle workspace");
         target.setText("127.0.0.1:"+port+" (UDP)");
-        memory.setText((o.min==0?"Default":o.min+" GB")+" to "+(heap==0?"default":heap+" GB"));
+        memory.setText(o.min==0 && heap==0?"JVM default":(o.min==0?"Auto":o.min+" GB")+" to "+(heap==0?"auto":heap+" GB"));
         deployment.setText(!folder?"deployHytale":o.deploy?"Build and install ("+o.task+")":"Installed mods only");
         updating=true;
         authentication.setSelectedIndex(o.auth(folder).equals("authenticated")?0:1);
@@ -137,7 +161,7 @@ final class ServerPanel {
                 !existing?"Choose the folder containing HytaleServer.jar and Assets.zip in Settings.":
                 o.deploy?"Start and Debug rebuild your mod and update its matching JAR in "+o.folder+"/mods.":
                 "Automatic deployment is off. Launch uses the currently installed mods.");
-        start.setEnabled((sdk!=null || !o.javaPath.isBlank()) && (!folder || existing));
+        start.setEnabled(detected!=null && (!folder || existing));
         debug.setEnabled(start.isEnabled());
         manage.setVisible(!folder);
         manage.getParent().revalidate();
@@ -180,7 +204,7 @@ final class ServerPanel {
         start.addActionListener(e -> launch(false,false));
         debug.addActionListener(e -> launch(false,true));
         settings.addActionListener(e -> launch(true,false));
-        refresh.addActionListener(e -> { discover(false); refresh(true); });
+        refresh.addActionListener(e -> { inspectedJava=null; discover(false); refresh(true); });
         mode.addActionListener(e -> { inspect();discover(false); });
         authentication.addActionListener(e -> {
             if (updating) return;
