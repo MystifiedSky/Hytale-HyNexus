@@ -27,7 +27,7 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: refs/heads/main
           persist-credentials: false
@@ -44,7 +44,7 @@ jobs:
           fi
           echo "Building main at $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: temurin
@@ -68,7 +68,7 @@ jobs:
           cp ide/build/distributions/HyNexus.zip "release/HyNexus-$VERSION.zip"
           cd release
           sha256sum "HyNexus-$VERSION.zip" > "HyNexus-$VERSION.zip.sha256"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: HyNexus-${{ inputs.version }}
           path: release/
