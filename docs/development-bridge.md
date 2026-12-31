@@ -1,5 +1,7 @@
-# Runtime status probe
+# Development bridge
 
-scripts/runtime.py launches the built agent using -javaagent with port 0 and a new random HYNEXUS_SESSION value per child. The agent binds IPv4 loopback and announces its ephemeral port. A client sends HN1, one space, the key and a newline. The server returns one JSON line containing protocol, hytaleClasses and uptimeMillis, then disconnects. A wrong key produces no response. The read timeout is 1.5 seconds.
+IntelliJ Run and Debug attach the packaged JVM agent and pass a fresh HYNEXUS_SESSION secret to the child. The bridge uses loopback, an ephemeral port, authenticated challenges and bounded frames. Status includes server boot state and command names. Servers polls for changes and offers command completion. Commands use the process console. Review commands before sending them.
 
-Use only with trusted local mods. The key is visible inside the server process. The probe counts loaded classes and does not establish world readiness. The upstream Protocol Buffer command, log, translation and asset streams are not implemented. This is a diagnostic interface, not a compatible bridge.
+Trust every mod in the server JVM. Code inside the process can read its environment. Never publish environment dumps or expose the channel through a proxy. Gradle command-line launches use the agent in lock-only mode. The older diagnostic protocol used in scripts/runtime.py counts classes. It cannot establish boot readiness.
+
+This protocol is private to HyNexus. Upstream protobuf streams for logs, translations and assets have no compatibility guarantee.

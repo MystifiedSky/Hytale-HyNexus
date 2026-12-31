@@ -32,3 +32,7 @@ The [MCP local server guide](https://modelcontextprotocol.io/docs/develop/connec
 ```
 
 The extracted standalone distribution also works with its lib/* path. Ask for get_hytale_version and search_hytale_api with JavaPlugin.class. Verify methods separately in the project SDK. This server can coexist with JetBrains MCP under a distinct name. It provides no IDE control.
+
+## Project mode
+
+Append --project and the absolute path to a trusted root after the Stdio class name. Start with get_project_info. Keep permanent registrations read-only. See the [tool list](mcp-tools.md) and [grant rules](mcp-security.md).

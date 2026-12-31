@@ -1,20 +1,25 @@
-# Gradle plugin
+# Gradle development
 
-Use the plugin ID io.github.mystifiedsky.hynexus. The implementation depends on the core jar. The supported local loading method is a composite build. For existing Groovy builds merge these lines into the corresponding blocks.
+Run the generated wrapper on JDK 25. The plugin io.github.mystifiedsky.hynexus adds Java and the authorized server as compileOnly. Use hytaleInfo to check discovery. deployHytale builds, checks manifest identity, main class and duplicate plugins, then replaces mods/development.jar atomically under the instance lock. A valid manifest alone cannot ensure binary compatibility.
+
+Projects start with src/main/resources/manifest.json. To use generation instead, remove the static file from resources and configure the following in build.gradle, adapting the class and author.
 
 ```groovy
-// settings.gradle
-pluginManagement { includeBuild(providers.environmentVariable("HYNEXUS_SOURCE").get()) }
-
-// build.gradle
-plugins { id 'io.github.mystifiedsky.hynexus' }
+hytale {
+    manifest {
+        main('dev.example.ModelSample')
+        author { name('Local Test') }
+        includesAssetPack(false)
+    }
+    runs {
+        create('alternate') {
+            jvmArg('-Xmx3G')
+            port = 29560
+        }
+    }
+}
 ```
 
-Run Gradle on JDK 25. The plugin applies java and adds the local server to compileOnly. Provide your own manifest.json in main resources. The jar task output is authoritative. deployHytale depends on build and stages a temporary file before atomic replacement. It currently checks only for a manifest entry. Do not rely on it to validate the plugin main class or dependencies.
+generatePluginManifest writes build/generated/hynexus/manifest.json. The example adds runAlternate alongside runServer. runHytale delegates to runServer. Use -Pinstance=second -Pport=29552 for an independent launch. Native launch reads DevelopmentModel schema 1 via the Tooling API. Extra Gradle run arguments apply to the Gradle task. Do not combine this plugin with net.janrupf.hytale-dev in one project.
 
-* hytaleInfo reads the JAR manifest and archive size.
-* deployHytale builds and stages the mod without starting a process.
-* runHytale deploys, then attaches stdin to the server. Use --console=plain for interactive use.
-* prepareHytaleBootstrap stages an installer as described in [updates](server-updates.md).
-
-Use -Pinstance=second -Pport=29552 with runHytale. The upstream net.janrupf.hytale-dev DSL is not implemented. Do not apply both plugins to the same build.
+See [server management](server-management.md) for release tasks and [reload](hot-reload.md) for staging changes.

@@ -1,3 +1,3 @@
-# Knowledge lookup coverage
+# Local knowledge
 
-Every search opens the currently selected archive. Use get_hytale_version before interpreting class path results. Compare it with hytaleInfo from your own build. A class name match cannot establish a method signature. Inspect the compileOnly dependency using IntelliJ navigation and compile the proposed change. There is no persistent semantic index, documentation corpus, decompilation pipeline or automatic version migration in this build.
+Inspect get_hytale_version and get_index_status before searching. The catalog caches archive entries in memory and checks file identity and modification time. get_class_details inspects JVM signatures without loading the target classes. Confirm compatibility by compiling against the selected installation. There is no bundled game documentation corpus, semantic search, source decompilation or automatic API migration.

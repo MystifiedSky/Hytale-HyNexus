@@ -1,3 +1,3 @@
-# Searching game assets
+# Explorer
 
-Choose Game assets and enter a path fragment such as .png or BlockTextures/. Press Enter. The tool reads the installed Assets.zip directory and shows at most 100 matching paths in archive order. Narrow the query for more specific results. It does not extract files. Server API uses the same interface for class paths in the installed server JAR. Use slash-separated names, for example plugin/JavaPlugin.class. Results do not prove a public method or signature exists.
+Open HyNexus → Explorer, choose Game assets and search for .png or BlockTextures/. Select a result to preview it. For Server API try JavaPlugin.class and select the corresponding class to inspect JVM signatures. Narrow broad searches using a path fragment. The Explorer reads installed archives. Use project copies of assets you have rights to edit for [Designer](ui-editor.md).

@@ -1,11 +1,12 @@
-# Open work
+# Open work for 0.2.0
 
-This preview does not meet the full parity criteria. The inventory is a starting point for human review. No total for distinct upstream features, migrated features or remaining features can be certified. The source and registration rows are not equivalent to features.
+The [inventory](feature-parity-matrix.md) tracks source surfaces. File and registration counts cannot establish distinct feature totals. Full parity remains unverified.
 
-* Native IDE support covers one Gradle root, local run settings, Java debugging, a tool window and basic scaffolding. No standalone new-project provider, Maven, full settings, migration assistant, theme, template set or legacy conflict detection.
-* The Gradle implementation lacks upstream DSL compatibility, generated manifests for arbitrary projects, source decompilation, Eclipse support and a versioned custom tooling model. Standard IntelliJ composite sync may index the toolkit checkout and discover unrelated .run files.
-* No full server lifecycle state machine, automatic update application, backups, recovery, authenticated update installation tests, port collision handling, remote attach, dedicated command registry, completion or custom log filtering. No automatic runtime probe attachment or bridge command protocol. No production deployment support.
-* Hyve visual editors, language services, Blockbench, runtime hot reload, offline documentation, semantic knowledge indexing and native IntelliJ MCP remain unimplemented. Only three standalone read-only tools are advertised.
-* No manual review of every upstream file, adaptation of upstream suites, exhaustive security assessment, dependency audit or final distribution review. Source attribution and the SBOM cover the current preview only.
+* Project creation supports the tool window and CLI. Standalone IDE project wizard, migration assistant, legacy detection, complete settings, theme support and multi-module resolution remain open.
+* Gradle supports local builds, generated manifests and a schema 1 development model. Upstream DSL compatibility, source decompilation and Eclipse integration remain open.
+* Local server imports, backups, locks and authenticated loopback status are available. Official download, automatic updates, rollback, restore testing, remote attach, typed argument completion, log filtering, protobuf compatibility and automatic asset synchronization remain open. No production deployment.
+* Designer handles structured edits and schematic inspection. Full UI rendering and drag operations, NPC graph editing, 3D prefab editing and Blockbench workflows remain open.
+* Knowledge uses archive and signature lookup. Semantic indexing, offline documentation and version-aware migration remain open. Native MCP registration was observed. Native client calls and broader IDE automation remain unverified.
+* Manual review of upstream behavior, adaptation of upstream tests, independent security and dependency review, cross-platform execution and public distribution validation remain outstanding.
 
-Prioritize a verified project model with per-module resolution, isolation of referenced builds, and the authenticated bridge before widening the write surface. Add editor and indexing tests independently of live server tests.
+Prioritize tests for recovery on disposable data and native tool invocation, then review each upstream behavior against the corresponding application workflow.

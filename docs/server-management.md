@@ -1,7 +1,15 @@
 # Local servers
 
-Select Hytale Development Server in Run → Edit Configurations. Give each instance a unique name and UDP port. The default is local on 127.0.0.1 port 5520. Use a letter followed by up to 39 letters, digits, hyphens or underscores. Use separate development projects for independently versioned game installations.
+Choose Hytale Development Server under Run → Edit Configurations. Use a unique instance name and UDP port. The default is local on 127.0.0.1 port 5520. Start a name with a letter followed by up to 39 letters, digits, hyphens or underscores.
 
-Run and Debug use Gradle Tooling API to execute deployHytale. The Java launcher runs the installation JAR with explicit asset path, loopback binding, offline authentication and Sentry disabled. Writes go to .hynexus/servers/<instance> within the project. Only mods/development.jar is replaced. The game distribution stays external. Offline mode is for private local tests. Do not forward the port.
+Run and Debug build and deploy via Gradle. Server data lives below .hynexus/servers/<instance>. Native launches check UDP availability, reserve a session and attach the agent. The lock protects cooperating processes. Another program can still claim a port between the check and startup. Offline authentication is for private local use. Never forward the port.
 
-Watch for Hytale Server Booted, enter help, then stop. Check for Shutdown completed and process exit before another launch. There is no automatic process lock or port reservation. Back up the complete stopped instance, including worlds and configuration, to private storage before changing versions. Do not upload credentials, saves or logs.
+Wait for Ready, type hel and press Tab in Servers, then send help. Use Stop and check the console for exit 0. See [reload limits](hot-reload.md).
+
+## Managing a stopped instance
+
+1. Use backupHytaleServer -Pinstance=local to snapshot development data. Snapshots exclude runtime releases, logs, telemetry and known authentication files. They can still include sensitive data. Make an independent private backup and verify it before changing versions.
+2. Use planHytaleUpdate to compare the selected installation with the instance. Use installHytaleServer to stage and compare local copies of the server and assets before switching the version pointer. Allow several GB per release. Until pinned, launches use the discovered installation.
+3. Start and test the new release with disposable worlds. Keep the prior release and matching world backup. Automatic rollback is unavailable.
+
+See [official update testing](server-updates.md) for authentication and download limits.
