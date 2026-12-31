@@ -10,6 +10,8 @@
   <depends>org.jetbrains.plugins.gradle</depends>
   <depends optional="true" config-file="hynexus-mcp.xml">com.intellij.mcpServer</depends>
   <extensions defaultExtensionNs="com.intellij">
+    <projectConfigurable parentId="tools" id="hynexus.server" displayName="HyNexus Server" instance="io.github.mystifiedsky.hynexus.ServerSettings"/>
+    <postStartupActivity implementation="io.github.mystifiedsky.hynexus.ServerStartup"/>
     <defaultLiveTemplates file="/liveTemplates/HyNexus.xml"/>
     <fileType name="HyNexus UI" language="HyNexusUI" implementationClass="io.github.mystifiedsky.hynexus.HytaleUi" fieldName="INSTANCE" extensions="ui"/>
     <lang.parserDefinition language="HyNexusUI" implementationClass="io.github.mystifiedsky.hynexus.HytaleUi$Parser"/>

@@ -60,6 +60,9 @@ public final class Servers implements Disposable {
         volatile Bridge.State state=new Bridge.State("Starting",List.of());
         volatile int endpoint;
         volatile Path jdk;
+        volatile ServerSettings.Options options=new ServerSettings.Options();
+        private int lineCount;
+        private boolean lineStart=true;
         volatile OSProcessHandler process;
         Session(Workspace model,int port,String key) { this.key=key; this.model=model; this.port=port; }
         // A project server runs its current mods without a HyNexus Gradle workspace.
@@ -67,10 +70,64 @@ public final class Servers implements Disposable {
         volatile long started;
         private final StringBuilder output=new StringBuilder();
         synchronized String console() { return output.toString(); }
-        synchronized void clear() { output.setLength(0); }
+        synchronized void clear() { output.setLength(0); lineCount=0; lineStart=true; }
         synchronized void append(String text) {
-            output.append(text);
-            if (output.length()>128000) output.delete(0,output.length()-96000);
+            for (int i=0;i<text.length();i++) {
+                if (lineStart) {
+                    if (options.timestamps) output.append('[').append(java.time.LocalTime.now().withNano(0)).append("] ");
+                    lineCount++;
+                    lineStart=false;
+                }
+                char ch=text.charAt(i);
+                output.append(ch);
+                if (ch=='\n') lineStart=true;
+            }
+            if (lineCount>options.lines || output.length()>4_000_000) {
+                int cut=0;
+                while (lineCount>Math.max(1,options.lines) || output.length()-cut>4_000_000) {
+                    int end=output.indexOf("\n",cut);
+                    if (end<0) { cut=Math.max(cut,output.length()-4_000_000); break; }
+                    cut=end+1;
+                    lineCount--;
+                }
+                output.delete(0,cut);
+            }
+        }
+
+        void install(Path base,Path directory) throws IOException {
+            Path temp=Files.createTempDirectory("hynexus-build-");
+            Path script=temp.resolve("archive.gradle"),report=temp.resolve("output.txt");
+            try {
+                try (var source=Servers.class.getResourceAsStream("/hynexus-deploy.gradle")) {
+                    if (source==null) throw new IOException("Missing Gradle integration. Reinstall HyNexus.");
+                    Files.copy(source,script);
+                }
+                var connector=GradleConnector.newConnector().forProjectDirectory(base.toFile());
+                if (!Files.exists(base.resolve("gradle/wrapper/gradle-wrapper.properties"))) connector.useGradleVersion("9.5.1");
+                append("Building "+options.task+" for "+directory+"\n");
+                var logger=new OutputStream() {
+                    @Override public void write(int b) { append(Character.toString((char)b)); }
+                    @Override public void write(byte[] bytes,int off,int len) { append(new String(bytes,off,len,StandardCharsets.UTF_8)); }
+                };
+                try (var connection=connector.connect()) {
+                    connection.newBuild().forTasks(":hyNexusResolveArchive").setJavaHome(jdk.toFile())
+                            .withCancellationToken(cancel.token()).setStandardOutput(logger).setStandardError(logger)
+                            .withArguments("--no-configuration-cache","--init-script",script.toString(),
+                                "-PhynexusArchiveTask="+options.task,"-PhynexusArchiveReport="+report).run();
+                }
+                if (cancelled) throw new IOException("Build cancelled");
+                if (!Files.isRegularFile(report)) throw new IOException("Gradle did not report a mod archive");
+                Path jar=Path.of(Files.readString(report)).toRealPath();
+                if (!jar.startsWith(base.toRealPath()) || jar.startsWith(directory) || !jar.toString().endsWith(".jar"))
+                    throw new IOException("Expected a project build JAR outside the server directory");
+                Path installed=ModInstaller.install(directory,jar,options.expected,options.backupMod);
+                result="Installed "+jar.getFileName()+" as "+installed.getFileName();
+                append(result+"\n");
+            } finally {
+                Files.deleteIfExists(report);
+                Files.deleteIfExists(script);
+                Files.deleteIfExists(temp);
+            }
         }
         @Override public String toString() { return name()+"  ·  127.0.0.1:"+port; }
         boolean live() { return !finished && process!=null && !process.isProcessTerminated(); }
@@ -109,7 +166,7 @@ public final class Servers implements Disposable {
                 @Override public void processTerminated(ProcessEvent event) {
                     state=new Bridge.State("Stopped",List.of());
                     bridge="Disconnected";
-                    fail((event.getExitCode()==0 ? "Stopped" : "Crashed")+" (exit "+event.getExitCode()+")");
+                    fail((event.getExitCode()==0 ? "Stopped" : event.getExitCode()==-1 ? "Terminated" : "Crashed")+" (exit "+event.getExitCode()+")");
                     cancel.cancel();
                 }
             });

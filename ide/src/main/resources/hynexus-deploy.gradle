@@ -1,0 +1,22 @@
+// Resolve the actual archive output of the selected Gradle task, even when up to date.
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    def requested = gradle.startParameter.projectProperties['hynexusArchiveTask']
+    def path = requested == 'auto' ? (root.tasks.names.contains('shadowJar') ? 'shadowJar' : 'jar') : requested
+    def archive = root.tasks.getByPath(path)
+    if (!(archive instanceof org.gradle.api.tasks.bundling.Jar)) {
+        throw new GradleException("Choose a Jar or ShadowJar task for HyNexus: " + path)
+    }
+    root.tasks.register('hyNexusResolveArchive') {
+        dependsOn archive
+        doLast {
+            if (!archive.enabled || archive.state.noSource ||
+                    (archive.state.skipped && !archive.state.upToDate && archive.state.skipMessage != 'FROM-CACHE')) {
+                throw new GradleException("HyNexus archive task was skipped: " + path)
+            }
+            def output = archive.archiveFile.get().asFile
+            if (!output.isFile()) throw new GradleException("Missing archive " + output)
+            new File(gradle.startParameter.projectProperties['hynexusArchiveReport']).setText(output.absolutePath, 'UTF-8')
+        }
+    }
+}

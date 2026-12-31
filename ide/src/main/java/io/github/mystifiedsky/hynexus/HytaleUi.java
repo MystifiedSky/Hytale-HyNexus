@@ -116,9 +116,11 @@ public final class HytaleUi extends LanguageFileType {
 
     public static final class Highlight extends SyntaxHighlighterFactory {
         @Override public SyntaxHighlighter getSyntaxHighlighter(Project project,VirtualFile file) {
+            boolean enabled=ServerSettings.uiEnabled(project);
             return new SyntaxHighlighterBase() {
                 @Override public Lexer getHighlightingLexer() {return new Scanner();}
                 @Override public TextAttributesKey[] getTokenHighlights(IElementType t) {
+                    if (!enabled) return TextAttributesKey.EMPTY_ARRAY;
                     if (t==COMMENT) return pack(DefaultLanguageHighlighterColors.LINE_COMMENT);
                     if (t==STRING) return pack(DefaultLanguageHighlighterColors.STRING);
                     if (t==NUMBER || t==COLOR) return pack(DefaultLanguageHighlighterColors.NUMBER);
@@ -140,6 +142,7 @@ public final class HytaleUi extends LanguageFileType {
         public Complete() {
             extend(CompletionType.BASIC,PlatformPatterns.psiElement(WORD),new CompletionProvider<>() {
                 @Override protected void addCompletions(CompletionParameters params,ProcessingContext context,CompletionResultSet results) {
+                    if (!ServerSettings.uiEnabled(params.getPosition().getProject())) return;
                     for (String item:List.of("Group","Label","Button","TextButton","TextField","CheckBox","Slider",
                             "Anchor","LayoutMode","Background","Padding","Text","Style","Visible","Width","Height",
                             "Left","Right","Top","Bottom","FontSize","TextColor","Alignment"))

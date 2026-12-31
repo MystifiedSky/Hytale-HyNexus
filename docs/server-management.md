@@ -1,12 +1,21 @@
 # Local servers
 
-Open **View → Tool Windows → HyNexus → Servers**. Choose a JDK 25 project SDK in Project Structure and click **Refresh** after changing it. Use **Settings** for the port and maximum heap. Start or Debug creates a Hytale run configuration on first use. A Gradle Build configuration alone does not start a server.
+HyNexus adds **HyNexus Server** to IntelliJ's Run configurations when a trusted project opens with `server/HytaleServer.jar` and `server/Assets.zip`. It keeps the current toolbar selection. Choose **HyNexus Server** once to use the top Run and Debug buttons. Existing HyNexus project configurations are reused under their current names. You can also use **HyNexus > Servers > Start**.
 
 ## Existing project server
 
-HyNexus selects **Project server** when the project root contains both `server/HytaleServer.jar` and `server/Assets.zip`. Back up the world and stop any other process using that folder before starting. The server runs inside `server/` with authenticated access on loopback. It uses the mods already in `server/mods` and can write to the existing world. It does not import settings from other plugins or attach to a running server.
+Open **Settings > Tools > HyNexus Server** to configure the selected HyNexus server. For a custom project-relative directory, choose **Project server** and supply the directory containing both files. Select a JDK 25 project SDK or enter an absolute path to its Java executable. Set the UDP port, initial and maximum heap (0 uses JVM defaults), authentication, operator commands, early plugins, automatic world backups, console preferences and optional arguments here. Each configuration has its own settings. The quick authentication selector applies to the next launch.
 
-To test changed code, stop the server, use the project's own deployment task and check for duplicate versions in `server/mods` before restarting. HyNexus file management and hot reload are for workspaces only.
+Project servers default to authenticated access on 127.0.0.1 port 5520. Settings from other plugins are not imported. Stop other processes using that folder before starting. Back up your world before testing. A mod backup only covers the previous mod JAR.
+
+### Build and install on launch
+
+**Build and install the current mod** is on by default for project servers, including existing configurations. Both Run and Debug ask Gradle for the current output before launching. Use a trusted build with no separate copy-to-server hooks.
+
+* Leave the archive task on `auto` to use the root `shadowJar` task when present or `jar` otherwise. For multi-module builds enter an exact task such as `:plugin:shadowJar`. Use an archive task, not a copy task such as `deployToServer`.
+* Set **Required mod ID** to the exact `Group:Name` from the mod manifest to guard against choosing the wrong module. Leaving it blank uses the built manifest.
+* The installer validates the manifest and main class. It updates the matching JAR in `mods/` under its existing filename, even if the version changed. A first install uses the built filename. Duplicate IDs, unreadable JARs, filename collisions or a failed build block startup. No mod data directories are replaced.
+* The backup option retains one previous JAR per filename in `.hynexus-mod-backups/` under the server directory. Disable deployment to run installed mods unchanged. Hot reload remains specific to HyNexus workspaces.
 
 Use **Console** for the selected session's recent output and commands. Try `help` and press Enter. Pick the session under **Server activity** before sending commands or pressing **Stop**. IntelliJ's Run or Debug window also shows output.
 

@@ -40,6 +40,11 @@ final class ServerPanel {
     private final JCheckBox follow=new JCheckBox("Auto-scroll",true);
     private final Project project;
     private boolean existing;
+    private Servers.Session displayed;
+    private String inspectedFolder="";
+    private final JLabel memory=new JLabel(),deployment=new JLabel();
+    private final JComboBox<String> authentication=new JComboBox<>(new String[]{"Authenticated","Offline"});
+    private boolean updating;
     private final JComboBox<String> mode=new JComboBox<>(new String[]{"Project server", "HyNexus workspace"});
 
     private static JPanel section(String title,JComponent... rows) {
@@ -61,58 +66,78 @@ final class ServerPanel {
         var row=new JPanel(new BorderLayout(8,0));
         var label=new JLabel(title);
         label.setForeground(com.intellij.util.ui.UIUtil.getContextHelpForeground());
-        label.setPreferredSize(JBUI.size(105,24));
+        label.setPreferredSize(JBUI.size(94,24));
         row.add(label,BorderLayout.WEST);
+        component.setMinimumSize(new Dimension(0,component.getPreferredSize().height));
         row.add(component);
         return row;
     }
     private static JPanel buttons(JButton... items) {
-        var row=new JPanel(new GridLayout(1,0,4,0));
-        for (var item:items) row.add(item);
+        var row=new JPanel(new GridLayout(1,0,4,0)) {
+            @Override public void doLayout() {
+                int visible=0;
+                for (var c:getComponents()) if (c.isVisible()) visible++;
+                if (visible==0) return;
+                int gap=JBUI.scale(4);
+                int width=(getWidth()+gap)/visible-gap;
+                int x=0;
+                for (var c:getComponents()) if (c.isVisible()) {
+                    c.setBounds(x,0,width,getHeight());
+                    x+=width+gap;
+                }
+            }
+        };
+        row.setMinimumSize(JBUI.size(0,28));
+        for (var item:items) {
+            item.setMargin(JBUI.insets(2,5));
+            row.add(item);
+        }
         return row;
     }
     private RunnerAndConfigurationSettings settings() {
-        var manager=RunManager.getInstance(project);
-        boolean folder=mode.getSelectedIndex()==0;
-        var selected=manager.getSelectedConfiguration();
-        if (selected!=null && selected.getConfiguration() instanceof ServerType.Config c && c.projectFolder==folder)
-            return selected;
-        return manager.getAllSettings().stream().filter(r -> r.getConfiguration() instanceof ServerType.Config c
-                && c.projectFolder==folder).findFirst().orElse(null);
+        return ServerSettings.find(project,mode.getSelectedIndex()==0);
     }
     private void launch(boolean edit,boolean debugging) {
         var manager=RunManager.getInstance(project);
         var config=settings();
         boolean fresh=config==null;
         if (fresh) {
-            config=manager.createConfiguration(mode.getSelectedIndex()==0?"Hytale (server/)":"Hytale (workspace)",ServerType.class);
-            ((ServerType.Config)config.getConfiguration()).projectFolder=mode.getSelectedIndex()==0;
+            config=ServerSettings.create(project,mode.getSelectedIndex()==0);
+            manager.addConfiguration(config);
         }
-        if ((edit || fresh) && !com.intellij.execution.impl.RunDialog.editConfiguration(project,config,"Hytale server settings")) return;
-        if (fresh) manager.addConfiguration(config);
         manager.setSelectedConfiguration(config);
-        var c=(ServerType.Config)config.getConfiguration();
-        mode.setSelectedIndex(c.projectFolder?0:1);
-        inspect();
-        if (edit) return;
-        if (c.projectFolder && Messages.showYesNoDialog(project,
-                "Start the existing server/ on 127.0.0.1:"+c.port+"? This runs installed mods and can change world data. "
-                +"Stop other servers using this folder first. No Gradle deployment will run.",
-                "Start Project Server",Messages.getQuestionIcon())!=Messages.YES) return;
+        if (edit) {
+            com.intellij.openapi.options.ShowSettingsUtil.getInstance().showSettingsDialog(project,ServerSettings.class);
+            mode.setSelectedIndex(((ServerType.Config)config.getConfiguration()).projectFolder?0:1);
+            discover(false);
+            return;
+        }
+        com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveAllDocuments();
         ProgramRunnerUtil.executeConfiguration(config,debugging?DefaultDebugExecutor.getDebugExecutorInstance():
                 DefaultRunExecutor.getRunExecutorInstance());
     }
     private void inspect() {
         boolean folder=mode.getSelectedIndex()==0;
         var sdk=ProjectRootManager.getInstance(project).getProjectSdk();
-        sdkName.setText(sdk==null?"Select JDK 25 in Project Structure":sdk.getName());
-        var config=settings();
-        int port=config==null?5520:((ServerType.Config)config.getConfiguration()).port;
-        files.setText(folder?(existing?"server/  \u00b7  JAR and assets found":"Missing JAR or Assets.zip"):"Gradle  \u00b7  deployHytale required");
-        target.setText("127.0.0.1:"+port+(folder?"  \u00b7  Authenticated":"  \u00b7  Offline"));
-        hint.setText(folder?(existing?"Start runs the installed mods in server/mods. To update a mod, stop the server and run your project's deployment task first.":"Place HytaleServer.jar and Assets.zip in the project's server/ folder, then refresh."):
-                "Start builds and deploys to .hynexus/servers. Use this mode for projects using the HyNexus Gradle plugin.");
-        start.setEnabled(sdk!=null && (!folder || existing));
+        var settings=settings();
+        var config=settings==null?null:(ServerType.Config)settings.getConfiguration();
+        var o=config==null?new ServerSettings.Options():config.options;
+        int port=config==null?5520:config.port;
+        int heap=config==null?0:config.heap;
+        sdkName.setText(!o.javaPath.isEmpty()?"Custom JDK":sdk==null?"Select JDK 25":sdk.getName());
+        sdkName.setToolTipText(o.javaPath.isEmpty() && sdk!=null?sdk.getHomePath():o.javaPath);
+        files.setText(folder?(existing?o.folder+"/  -  Ready":"Missing JAR or Assets.zip"):"Gradle workspace");
+        target.setText("127.0.0.1:"+port+" (UDP)");
+        memory.setText((o.min==0?"Default":o.min+" GB")+" to "+(heap==0?"default":heap+" GB"));
+        deployment.setText(!folder?"deployHytale":o.deploy?"Build and install ("+o.task+")":"Installed mods only");
+        updating=true;
+        authentication.setSelectedIndex(o.auth(folder).equals("authenticated")?0:1);
+        updating=false;
+        hint.setText(!folder?"Builds and deploys to .hynexus/servers with deployHytale.":
+                !existing?"Choose the folder containing HytaleServer.jar and Assets.zip in Settings.":
+                o.deploy?"Start and Debug rebuild your mod and update its matching JAR in "+o.folder+"/mods.":
+                "Automatic deployment is off. Launch uses the currently installed mods.");
+        start.setEnabled((sdk!=null || !o.javaPath.isBlank()) && (!folder || existing));
         debug.setEnabled(start.isEnabled());
         manage.setVisible(!folder);
         manage.getParent().revalidate();
@@ -121,13 +146,16 @@ final class ServerPanel {
     private void discover(boolean initial) {
         if (project.getBasePath()==null) return;
         Path root=Path.of(project.getBasePath());
+        var saved=ServerSettings.find(project,true);
+        String folder=saved==null?"server":((ServerType.Config)saved.getConfiguration()).options.folder;
+        inspectedFolder=folder;
         var app=com.intellij.openapi.application.ApplicationManager.getApplication();
         app.executeOnPooledThread(() -> {
-            boolean found=ServerType.Config.hasServer(root);
+            boolean found=ServerType.Config.hasServer(root.resolve(folder));
             app.invokeLater(() -> {
-                if (project.isDisposed()) return;
+                if (project.isDisposed() || !inspectedFolder.equals(folder)) return;
                 existing=found;
-                if (initial) mode.setSelectedIndex(found?0:1);
+                if (initial) mode.setSelectedIndex(found || saved!=null?0:1);
                 inspect();
             });
         });
@@ -136,7 +164,14 @@ final class ServerPanel {
     ServerPanel(Project project,ToolWindow window) {
         this.project=project;
         service=project.getService(Servers.class);
-        JPanel panel=new JPanel(new BorderLayout());
+        JPanel panel=new JPanel(new BorderLayout()) {
+            @Override public Dimension getPreferredSize() {
+                Dimension size=super.getPreferredSize();
+                if (getParent() instanceof JViewport viewport && viewport.getWidth()>0)
+                    size.width=viewport.getWidth();
+                return size;
+            }
+        };
         var stack=new JPanel();
         stack.setLayout(new BoxLayout(stack,BoxLayout.Y_AXIS));
         stack.setBorder(JBUI.Borders.empty(10));
@@ -146,7 +181,17 @@ final class ServerPanel {
         debug.addActionListener(e -> launch(false,true));
         settings.addActionListener(e -> launch(true,false));
         refresh.addActionListener(e -> { discover(false); refresh(true); });
-        mode.addActionListener(e -> inspect());
+        mode.addActionListener(e -> { inspect();discover(false); });
+        authentication.addActionListener(e -> {
+            if (updating) return;
+            var manager=RunManager.getInstance(project);
+            var config=settings();
+            if (config==null) {
+                config=ServerSettings.create(project,mode.getSelectedIndex()==0);
+                manager.addConfiguration(config);
+            }
+            ((ServerType.Config)config.getConfiguration()).options.auth=authentication.getSelectedIndex()==0?"authenticated":"offline";
+        });
         for (var area:new JBTextArea[]{hint,result}) {
             area.setFont(phase.getFont());
             area.setEditable(false);
@@ -161,17 +206,19 @@ final class ServerPanel {
         controls.add(section("Server controls",buttons(start,debug,stop),buttons(settings,refresh,manage)));
         controls.add(hint,BorderLayout.SOUTH);
         for (var group:new JComponent[]{
-                section("Launch settings",line("Location",mode),line("Project SDK",sdkName),line("Server files",files),line("Connection",target)),
                 controls,
+                section("Launch settings",line("Location",mode),line("Java",sdkName),line("Server files",files),line("Mod",deployment)),
+                section("Quick settings",line("Authentication",authentication),line("Heap",memory),line("Connection",target)),
                 section("Server activity",instances,line("Status",phase),line("Uptime",uptime),line("Bridge",connection),buttons(reload,check)),
                 result,maintenance}) {
             group.setAlignmentX(Component.LEFT_ALIGNMENT);
-            group.setMaximumSize(new Dimension(Integer.MAX_VALUE,group.getPreferredSize().height));
+            group.setMinimumSize(new Dimension(0,group.getPreferredSize().height));
             stack.add(group);
             stack.add(Box.createVerticalStrut(JBUI.scale(10)));
         }
         panel.add(stack,BorderLayout.NORTH);
         var scroll=new JBScrollPane(panel);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
         inspect();
         discover(true);
@@ -327,6 +374,10 @@ final class ServerPanel {
         connection.setText(s==null?"\u2014":s.bridge+"  \u00b7  "+s.state.commands().size()+" commands");
         long seconds=live?(System.nanoTime()-s.started)/1_000_000_000:0;
         uptime.setText(live?"%02d:%02d:%02d".formatted(seconds/3600,seconds/60%60,seconds%60):"\u2014");
+        if (displayed!=s) {
+            displayed=s;
+            if (s!=null) follow.setSelected(s.options.follow);
+        }
         String text=s==null?"Start a server from the Servers tab to see output here.":s.console();
         if (!text.equals(log.getText())) {
             int caret=log.getCaretPosition();
@@ -339,9 +390,9 @@ final class ServerPanel {
             String name=config==null?"local":((ServerType.Config)config.getConfiguration()).instance;
             boolean busy=service.all().stream().anyMatch(item -> !item.finished &&
                     (folder?item.model==null:item.model!=null && name.equalsIgnoreCase(item.name())));
-            boolean ready=ProjectRootManager.getInstance(project).getProjectSdk()!=null && (!folder || existing);
-            start.setEnabled(!busy && ready);
-            debug.setEnabled(!busy && ready);
+            inspect();
+            if (folder && config!=null && !inspectedFolder.equals(((ServerType.Config)config.getConfiguration()).options.folder)) discover(false);
+            if (busy) { start.setEnabled(false);debug.setEnabled(false); }
         }
         stop.setToolTipText(live?"Stop "+s.name():null);
         result.setText(s==null?"":s.result);

@@ -102,6 +102,7 @@ if (findProject(':ide')) project(':ide') {
     dependencies {
         implementation project(':knowledge')
         compileOnly files(System.getenv('IDEA_HOME') + '/plugins/mcpserver-plugin/lib/intellij.mcpserver.jar')
+        compileOnly files(System.getenv('IDEA_HOME') + '/plugins/java/lib/modules/intellij.java.jar')
         compileOnly fileTree(dir: System.getenv('IDEA_HOME') + '/plugins/java/lib/modules', include: 'intellij.java.execution*.jar')
         compileOnly files(System.getenv('IDEA_HOME') + '/plugins/gradle-plugin/lib/intellij.libraries.gradle.jar')
         compileOnly fileTree(dir: System.getenv('IDEA_HOME') + '/lib', include: '*.jar')

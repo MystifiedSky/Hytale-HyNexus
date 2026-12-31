@@ -13,6 +13,10 @@ An unofficial community toolkit for Hytale plugin authors. This 0.2.0 developmen
 
 To reproduce a release from its tag, set `IDEA_HOME` as below and run `./gradlew "-PreleaseVersion=X.Y.Z" build :ide:buildPlugin` with the tag's numeric version. The local output is `ide/build/distributions/HyNexus.zip`. The workflow uses GitHub's built-in token and requires write access to repository contents.
 
+## Test a mod in an existing project
+
+Open **Settings > Tools > HyNexus Server** to configure your server and Gradle archive task. Select **HyNexus Server** in IntelliJ's toolbar or use **Servers > Start**. By default each project server launch builds the mod and updates the matching JAR before starting. See [deployment and server settings](docs/server-management.md).
+
 ## Quick start on Windows
 
 Use JDK 25. Set IDEA_HOME to the IntelliJ 2026.3 installation containing product-info.json. Set HYTALE_HOME to your authorized game folder containing Server/HytaleServer.jar and Assets.zip if auto-discovery fails. Run in PowerShell at the checkout root.
