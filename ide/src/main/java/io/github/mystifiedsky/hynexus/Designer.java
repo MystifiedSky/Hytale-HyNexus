@@ -52,9 +52,12 @@ final class Designer {
         var entry=new JPanel(new BorderLayout(3,3));
         entry.add(value,BorderLayout.CENTER);
         entry.add(apply,BorderLayout.EAST);
-        var split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,new JBScrollPane(preview),new JBScrollPane(list));
-        split.setResizeWeight(0.45);
-        split.setDividerLocation(175);
+        var split=new com.intellij.ui.JBSplitter(true,"HyNexus.designer",.55f);
+        split.setFirstComponent(Toolbox.pane("Properties",list));
+        split.setSecondComponent(Toolbox.pane("Source preview",preview));
+        list.getEmptyText().setText("Open an asset in the editor and click Load active file");
+        load.setIcon(com.intellij.icons.AllIcons.Actions.MenuOpen);
+        value.setEditable(false);
         panel.add(header,BorderLayout.NORTH);
         panel.add(split,BorderLayout.CENTER);
         panel.add(entry,BorderLayout.SOUTH);

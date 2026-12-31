@@ -23,11 +23,11 @@ public final class Servers implements Disposable {
     private static final Pattern PORT = Pattern.compile(Pattern.quote(Bridge.PREFIX)+"(\\d{1,5})");
 
     List<Session> all() {
-        return sessions.values().stream().sorted(Comparator.comparing(s -> s.model.instance())).toList();
+        return sessions.values().stream().sorted(Comparator.comparing(s -> s.name())).toList();
     }
 
     synchronized Session reserve(Workspace model,int port,String key) throws IOException {
-        String name=model.instance().toLowerCase(Locale.ROOT);
+        String name=model==null?"@server":model.instance().toLowerCase(Locale.ROOT);
         var old=sessions.get(name);
         if (old!=null && !old.finished) throw new IOException("This instance is already running or building");
         for (var s:sessions.values()) if (!s.finished && s.port==port) throw new IOException("Port already selected by another instance");
@@ -62,7 +62,17 @@ public final class Servers implements Disposable {
         volatile Path jdk;
         volatile OSProcessHandler process;
         Session(Workspace model,int port,String key) { this.key=key; this.model=model; this.port=port; }
-        @Override public String toString() { return model.instance()+"  ·  127.0.0.1:"+port; }
+        // A project server runs its current mods without a HyNexus Gradle workspace.
+        String name() { return model==null?"server/":model.instance(); }
+        volatile long started;
+        private final StringBuilder output=new StringBuilder();
+        synchronized String console() { return output.toString(); }
+        synchronized void clear() { output.setLength(0); }
+        synchronized void append(String text) {
+            output.append(text);
+            if (output.length()>128000) output.delete(0,output.length()-96000);
+        }
+        @Override public String toString() { return name()+"  ·  127.0.0.1:"+port; }
         boolean live() { return !finished && process!=null && !process.isProcessTerminated(); }
         void fail(String reason) { phase=reason; finished=true; }
 
@@ -83,11 +93,13 @@ public final class Servers implements Disposable {
         }
 
         void attach(OSProcessHandler handler) {
+            started=System.nanoTime();
             process=handler;
             phase="Starting";
             handler.addProcessListener(new ProcessListener() {
                 private String tail="";
                 @Override public synchronized void onTextAvailable(ProcessEvent event,Key outputType) {
+                    append(event.getText());
                     if (endpoint!=0 || !ProcessOutputTypes.STDERR.equals(outputType)) return;
                     String text=tail+event.getText();
                     var matcher=PORT.matcher(text);
@@ -135,7 +147,7 @@ public final class Servers implements Disposable {
         }
 
         void reload() {
-            if (!live() || !phase.equals("Ready") || !busy.compareAndSet(false,true)) return;
+            if (model==null || !live() || !phase.equals("Ready") || !busy.compareAndSet(false,true)) return;
             result="Building changes...";
             ApplicationManager.getApplication().executeOnPooledThread(() -> {
                 try {

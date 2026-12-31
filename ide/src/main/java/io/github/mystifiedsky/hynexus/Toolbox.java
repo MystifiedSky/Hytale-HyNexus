@@ -17,9 +17,19 @@ import javax.swing.*;
 
 public final class Toolbox implements ToolWindowFactory {
     @Override public void createToolWindowContent(Project project, ToolWindow window) {
-        new Explorer(project,window);
         new ServerPanel(project,window);
+        new Explorer(project,window);
         new Designer(project,window);
+    }
+
+    static JPanel pane(String title,JComponent component) {
+        var panel=new JPanel(new BorderLayout(0,5));
+        var header=new JLabel(title);
+        header.setFont(header.getFont().deriveFont(Font.BOLD));
+        header.setBorder(com.intellij.util.ui.JBUI.Borders.emptyTop(6));
+        panel.add(header,BorderLayout.NORTH);
+        panel.add(new JBScrollPane(component));
+        return panel;
     }
 
     private static final class Explorer {
@@ -34,7 +44,7 @@ public final class Toolbox implements ToolWindowFactory {
         private final JBTextArea details=new JBTextArea();
         private final JLabel status=new JLabel("Discovering game..."),image=new JLabel();
         private final JPanel output=new JPanel(new BorderLayout());
-        private final JSplitPane split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,new JBScrollPane(results),new JBScrollPane(output));
+        private final com.intellij.ui.JBSplitter split=new com.intellij.ui.JBSplitter(true,"HyNexus.browser",.5f);
         private Catalog index;
         private Future<?> pending;
         private String category;
@@ -56,14 +66,21 @@ public final class Toolbox implements ToolWindowFactory {
             image.setHorizontalAlignment(SwingConstants.CENTER);
             output.add(image,BorderLayout.NORTH);
             output.add(details,BorderLayout.CENTER);
-            split.setResizeWeight(.45);
-            split.setDividerLocation(145);
+            results.getEmptyText().setText("Choose a category and search");
+            split.setFirstComponent(pane("Results",results));
+            split.setSecondComponent(pane("Preview",output));
+            details.setFont(new Font(Font.MONOSPACED,Font.PLAIN,query.getFont().getSize()));
+            details.setBorder(com.intellij.util.ui.JBUI.Borders.empty(8));
+            search.setIcon(com.intellij.icons.AllIcons.Actions.Search);
+            create.setIcon(com.intellij.icons.AllIcons.General.Add);
             results.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             results.setCellRenderer(new DefaultListCellRenderer() {
                 @Override public Component getListCellRendererComponent(JList<?> list,Object value,int i,boolean selected,boolean focus) {
                     String path=value.toString();
                     var label=(JLabel)super.getListCellRendererComponent(list,"",i,selected,focus);
                     label.putClientProperty("html.disable",Boolean.TRUE);
+                    label.setIcon(path.endsWith(".png")?com.intellij.icons.AllIcons.FileTypes.Image:com.intellij.icons.AllIcons.FileTypes.Text);
+                    label.setBorder(com.intellij.util.ui.JBUI.Borders.empty(3,5));
                     label.setText(path.substring(path.lastIndexOf('/')+1));
                     return label;
                 }
@@ -98,7 +115,7 @@ public final class Toolbox implements ToolWindowFactory {
             return index;
         }
         private void show(String title,String text,Icon icon) {
-            status.setText(title);
+            status.setText(!search.isEnabled() || results.getModel().getSize()==0?title:(results.getModel().getSize()==100?"First 100":results.getModel().getSize())+" results   \u00b7   "+title);
             details.setText(text);
             details.setCaretPosition(0);
             image.setIcon(icon);
@@ -132,7 +149,9 @@ public final class Toolbox implements ToolWindowFactory {
                 var hits=catalog().search(category,term);
                 return () -> {
                     results.setListData(hits.toArray(String[]::new));
-                    show(hits.isEmpty()?"No results":"Showing "+hits.size()+" matches (100 max)","",null);
+                    results.getEmptyText().setText("No matches. Try a shorter name.");
+                    if (hits.isEmpty()) show("No results","Try another category or remove part of your search.",null);
+                    else results.setSelectedIndex(0);
                 };
             },true);
         }

@@ -36,40 +36,63 @@ public final class ServerType extends ConfigurationTypeBase {
             return com.intellij.openapi.module.ModuleManager.getInstance(getProject()).getModules();
         }
         @Override public boolean isBuildBeforeLaunchAddedByDefault() { return false; }
-        private String instance = "local";
-        private int port = 5520;
+        String instance = "local";
+        int port = 5520;
+        boolean projectFolder;
+        private int heap;
+        static boolean hasServer(Path base) {
+            Path server=base.resolve("server");
+            return Files.isRegularFile(server.resolve("HytaleServer.jar")) && Files.isRegularFile(server.resolve("Assets.zip"));
+        }
         Config(Project project, ConfigurationFactory factory) {
             super(project,factory,"Hytale");
         }
         @Override public void readExternal(Element e) throws InvalidDataException {
             super.readExternal(e);
+            projectFolder=Boolean.parseBoolean(e.getAttributeValue("projectFolder","false"));
+            heap=Integer.parseInt(e.getAttributeValue("heap","0"));
             instance = e.getAttributeValue("instance","local");
             port = Integer.parseInt(e.getAttributeValue("port","5520"));
         }
         @Override public void writeExternal(Element e) throws WriteExternalException {
             super.writeExternal(e);
+            e.setAttribute("projectFolder",Boolean.toString(projectFolder));
+            e.setAttribute("heap",Integer.toString(heap));
             e.setAttribute("instance",instance);
             e.setAttribute("port",Integer.toString(port));
         }
         @Override public SettingsEditor<Config> getConfigurationEditor() {
             return new SettingsEditor<>() {
+                final JComboBox<String> mode=new JComboBox<>(new String[]{"HyNexus workspace (deployHytale)", "Existing server/ (installed mods)"});
+                final JSpinner memory=new JSpinner(new SpinnerNumberModel(0,0,256,1));
                 final JTextField name = new JTextField();
                 final JSpinner number = new JSpinner(new SpinnerNumberModel(5520,1024,65535,1));
                 protected void resetEditorFrom(Config config) {
+                    mode.setSelectedIndex(config.projectFolder?1:0);
+                    memory.setValue(config.heap);
+                    name.setEnabled(!config.projectFolder);
                     name.setText(config.instance);
                     number.setValue(config.port);
                 }
                 protected void applyEditorTo(Config config) throws ConfigurationException {
                     if (!name.getText().matches("[a-zA-Z][a-zA-Z0-9_-]{0,39}"))
                         throw new ConfigurationException("Start with a letter and use letters, digits, underscores or hyphens");
+                    config.projectFolder=mode.getSelectedIndex()==1;
+                    config.heap=(int)memory.getValue();
                     config.instance = name.getText();
                     config.port = (int)number.getValue();
                 }
                 protected JComponent createEditor() {
-                    var panel = new JPanel(new GridLayout(2,2,8,8));
+                    var panel = new JPanel(new GridLayout(0,2,8,8));
+                    panel.add(new JLabel("Server location"));
+                    panel.add(mode);
+                    mode.addActionListener(e -> name.setEnabled(mode.getSelectedIndex()==0));
+                    panel.add(new JLabel("Max heap in GB (0 = JVM default)"));
+                    panel.add(memory);
                     panel.add(new JLabel("Instance"));
                     panel.add(name);
                     panel.add(new JLabel("Loopback UDP port"));
+                    number.setEditor(new JSpinner.NumberEditor(number,"#"));
                     panel.add(number);
                     return panel;
                 }
@@ -87,10 +110,22 @@ public final class ServerType extends ConfigurationTypeBase {
                     var sdk = ReadAction.computeBlocking(() -> ProjectRootManager.getInstance(project).getProjectSdk());
                     if (sdk == null) throw new ExecutionException("Select a Java 25 project SDK");
                     try {
-                        var source = new Workspace(base,instance,Installation.discover());
-                        workspace = new Workspace(base,instance,new ServerFiles(source).selected());
-                        var model = workspace;
-                        var args = model.arguments(port);
+                        Path directory, jar;
+                        java.util.List<String> args;
+                        if (projectFolder) {
+                            if (!hasServer(base)) throw new java.io.IOException("Expected server/HytaleServer.jar and server/Assets.zip");
+                            directory=base.resolve("server");
+                            jar=directory.resolve("HytaleServer.jar");
+                            args=java.util.List.of("--assets",directory.resolve("Assets.zip").toString(),
+                                    "--bind","127.0.0.1:"+port,"--auth-mode","authenticated","--disable-sentry");
+                        } else {
+                            var source = new Workspace(base,instance,Installation.discover());
+                            workspace = new Workspace(base,instance,new ServerFiles(source).selected());
+                            directory=workspace.directory();
+                            jar=workspace.game().server();
+                            var full=workspace.arguments(port);
+                            args=full.subList(2,full.size());
+                        }
                         var params = new JavaParameters();
                         params.setJdk(sdk);
                         var plugin=Path.of(com.intellij.util.PathUtil.getJarPathForClass(ServerType.class)).getParent().getParent();
@@ -98,9 +133,10 @@ public final class ServerType extends ConfigurationTypeBase {
                         if (!Files.isRegularFile(agent)) throw new ExecutionException("Missing HyNexus runtime agent. Reinstall the plugin ZIP.");
                         params.getVMParametersList().add("-javaagent:"+agent+"=ide");
                         params.addEnv("HYNEXUS_SESSION",key);
-                        params.setJarPath(model.game().server().toString());
-                        params.setWorkingDirectory(model.directory().toString());
-                        params.getProgramParametersList().addAll(args.subList(2,args.size()));
+                        if (heap>0) params.getVMParametersList().add("-Xmx"+heap+"G");
+                        params.setJarPath(jar.toString());
+                        params.setWorkingDirectory(directory.toString());
+                        params.getProgramParametersList().addAll(args);
                         return params;
                     } catch (RuntimeException | java.io.IOException e) { throw new ExecutionException(e); }
                 }
@@ -113,11 +149,11 @@ public final class ServerType extends ConfigurationTypeBase {
                             var session=project.getService(Servers.class).reserve(workspace,port,key);
                             reserved.set(session);
                             session.jdk=Path.of(params.getJdk().getHomePath());
-                            session.build("deployHytale");
+                            if (!projectFolder) session.build("deployHytale");
                         } catch (Exception e) { error.set(e); }
                     };
                     if (ApplicationManager.getApplication().isDispatchThread())
-                        ProgressManager.getInstance().runProcessWithProgressSynchronously(deploy,"Deploy Hytale Plugin",false,project);
+                        ProgressManager.getInstance().runProcessWithProgressSynchronously(deploy,"Prepare Hytale Server",false,project);
                     else deploy.run();
                     var session=reserved.get();
                     if (error.get()!=null) {
